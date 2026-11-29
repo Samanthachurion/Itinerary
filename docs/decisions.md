@@ -182,3 +182,17 @@ applies to this app.
   elsewhere, so the guide was written here. https://mcp-api.netlify.app/ is linked as given.
 
 See `docs/personalization.md` for all of the user's preferences.
+
+## 2026-11-29: No two-factor requirement for super_admin (for now)
+
+- **Decision:** The super_admin signs in with a password (or Google); two-factor sign-in is not required
+  before using the Agent Console. Functions don't check `aal2`.
+- **Why:** The user chose simplicity. **Risk accepted:** anyone with the admin's password could chat with
+  agents and approve commits. Mitigations that remain: a strong unique password, a low Claude spend limit,
+  a GitHub token limited to this repo with an expiry, and every commit shown as a diff before Approve.
+  Revisit if the console is used more widely.
+
+## 2026-11-29: The Agents link appears on every page for a signed-in super_admin
+
+- **Decision:** How it works, Resources and the Guide also load `auth.js`, so the Agents link shows there
+  for a super_admin, as on the trip page and the Agents page. The link is cosmetic; the functions enforce access.
