@@ -24,7 +24,10 @@
   }
 
   let agents = [], current = null;
-  const chats = new Map(); // agent id -> { messages: [{ role, content }], nodes: [] }
+  // agent id -> { messages: [{ role, content }], nodes: [], pending: AbortController|null, draft: "", note: "" }
+  // Each agent's chat waits on its own reply: a pending answer never blocks another agent's chat.
+  const chats = new Map();
+  const freshChat = () => ({ messages: [], nodes: [], pending: null, draft: "", note: "" });
 
   // ---------- Who may use the console ----------
   function gate(kind, extra = {}) {
@@ -45,19 +48,38 @@
     if (kind === "offline") actions.append(h("button", { type: "button", onclick: load }, tr("TryAgain")));
   }
 
-  async function api(path, body) {
+  async function api(path, body, signal) {
     const token = await auth()?.accessToken();
     if (!token) return { status: 401, data: { ok: false, code: "signed_out" } };
-    let res;
+    let res, data;
     try {
       res = await fetch(path, {
         method: body ? "POST" : "GET",
         headers: { authorization: `Bearer ${token}`, ...(body ? { "content-type": "application/json" } : {}) },
         body: body ? JSON.stringify(body) : undefined,
+        signal,
       });
-    } catch { return { status: 0, data: { ok: false, code: "offline" } }; }
-    const data = await res.json().catch(() => ({ ok: false, code: "bad_response" }));
+      // A Netlify 504 page, a text/plain 500 or an empty body isn't JSON: keep the status, note the bad body.
+      data = await res.json().catch(() => null);
+    } catch { return { status: 0, data: { ok: false, code: signal?.aborted ? "cancelled" : "offline" } }; }
+    if (!data || typeof data !== "object" || Array.isArray(data)) data = { ok: false, code: "bad_response" };
     return { status: res.status, data };
+  }
+
+  // A plain reason and next step for a failed call, even when the server sent no usable JSON.
+  function reason(status, data) {
+    if (data.code === "auth_unavailable") return tr("AuthUnavailable");
+    if (typeof data.error === "string" && data.error) return data.error;
+    if (status === 0) return tr("Offline");
+    if (status === 504) return tr("TooSlow");
+    if (status === 200) return tr("BadReply");
+    if (status >= 500) return tr("ServerError");
+    return tr("HttpError", { status });
+  }
+
+  // The agent id in the address (#qa-engineer). A broken % escape falls back to no agent instead of throwing.
+  function hashAgent() {
+    try { return decodeURIComponent(location.hash.slice(1)); } catch { return ""; }
   }
 
   async function load() {
@@ -68,6 +90,7 @@
     const { status, data } = await api("/api/agents");
     if (status === 401) return gate("signedOut");
     if (status === 403) return gate("notAdmin");
+    if (data.code === "auth_unavailable") return gate("offline", { text: tr("AuthUnavailable") });
     if (status === 503 && data.code !== "secret_key") return gate("notSetUp", { text: data.error });
     if (status !== 200 || !Array.isArray(data.agents)) return gate("offline", { text: status === 0 ? "" : data.error });
     agents = data.agents;
@@ -77,7 +100,7 @@
     $("gate").hidden = true;
     $("consoleBody").hidden = false;
     renderTeam();
-    const wanted = decodeURIComponent(location.hash.slice(1));
+    const wanted = hashAgent();
     openChat(agents.some((x) => x.id === wanted) ? wanted : agents.find((x) => x.id === "orchestrator")?.id || agents[0]?.id, { push: false, focus: false, show: !!wanted });
   }
 
@@ -104,13 +127,19 @@
 
   // ---------- Chat ----------
   function chatFor(id) {
-    if (!chats.has(id)) chats.set(id, { messages: [], nodes: [] });
+    if (!chats.has(id)) chats.set(id, freshChat());
     return chats.get(id);
   }
 
   function openChat(id, { push = true, focus = true, show = true } = {}) {
     const a = agents.find((x) => x.id === id);
     if (!a) return;
+    if (current !== id) {
+      // The message box is shared: keep what was typed for each agent.
+      if (current) chatFor(current).draft = $("msgInput").value;
+      $("msgInput").value = chatFor(id).draft; chatFor(id).draft = "";
+      grow();
+    }
     current = id;
     document.querySelectorAll(".agentCard").forEach((c) => c.classList.toggle("current", c.dataset.agent === id));
     $("chatTitle").textContent = a.name;
@@ -119,6 +148,7 @@
     $("msgLabel").textContent = tr("MessageLabel", { name: a.name });
     $("msgInput").setAttribute("aria-label", tr("MessageLabel", { name: a.name }));
     renderLog();
+    syncComposer();
     if (show) $("consoleBody").classList.add("chatting");
     if (push && location.hash.slice(1) !== id) history.pushState({ agent: id }, "", "#" + encodeURIComponent(id));
     if (focus) $("msgInput").focus();
@@ -136,47 +166,84 @@
     $("log").scrollTop = $("log").scrollHeight;
   }
 
-  function add(id, node) {
-    chatFor(id).nodes.push(node);
-    if (id === current) { renderLog(); }
+  const isShown = (c) => !!current && chats.get(current) === c;
+  function add(c, node) {
+    c.nodes.push(node);
+    if (isShown(c)) renderLog();
   }
 
-  let busy = false;
+  // Send, Cancel and the status line follow the chat on screen, not whichever agent was asked last.
+  function syncComposer() {
+    const c = current ? chatFor(current) : null, a = agents.find((x) => x.id === current);
+    $("sendBtn").disabled = !!c?.pending;
+    cancelBtn.hidden = !c?.pending;
+    cancelBtn.setAttribute("aria-label", tr("CancelLabel", { name: a?.name || "" }));
+    $("chatStatus").textContent = c?.pending ? tr("Thinking", { name: a?.name || "" }) : c?.note || "";
+  }
+
+  // Puts an unsent message back: in the box if that chat is on screen, otherwise as that chat's draft.
+  function giveBack(c, text) {
+    const input = $("msgInput");
+    if (isShown(c)) { if (!input.value) { input.value = text; grow(); } }
+    else if (!c.draft) c.draft = text;
+  }
+
   async function send(e) {
     e.preventDefault();
     const input = $("msgInput"), text = input.value.trim();
-    if (!text || busy || !current) return;
+    if (!text || !current) return;
     const id = current, a = agents.find((x) => x.id === id), c = chatFor(id);
-    busy = true; $("sendBtn").disabled = true;
+    if (c.pending) return;
+    const ctl = new AbortController();
+    c.pending = ctl; c.note = "";
     c.messages.push({ role: "user", content: text });
     const mine = h("div", { class: "bubble user" }, text);
-    add(id, mine);
+    add(c, mine);
     input.value = ""; grow();
-    $("chatStatus").textContent = tr("Thinking", { name: a.name });
-    const { status, data } = await api("/api/agent-chat", { agent: id, messages: c.messages });
-    $("chatStatus").textContent = "";
-    busy = false; $("sendBtn").disabled = false;
+    syncComposer();
+    const { status, data } = await api("/api/agent-chat", { agent: id, messages: c.messages }, ctl.signal);
+    c.pending = null;
+    if (ctl.signal.aborted) {
+      if (ctl.signal.reason === "new") return; // New chat cleared this conversation; nothing to show
+      // Cancelled: the question and any late answer stay out of the history; the text goes back in the box.
+      c.messages.pop();
+      c.nodes = c.nodes.filter((n) => n !== mine);
+      c.note = tr("Cancelled");
+      giveBack(c, text);
+      if (isShown(c)) renderLog();
+      return syncComposer();
+    }
+    syncComposer();
     if (status !== 200 || !data.ok) {
       c.messages.pop();
-      if (!input.value) { input.value = text; grow(); }
-      add(id, h("div", { class: "bubble err", role: "alert" }, tr("SendFailed") + " " + (data.error || (status === 0 ? tr("Offline") : ""))));
+      giveBack(c, text);
+      add(c, h("div", { class: "bubble err", role: "alert" }, tr("SendFailed") + " " + reason(status, data)));
       if (status === 401) gate("signedOut");
       if (status === 403) gate("notAdmin");
       return;
     }
     const notes = { time: tr("NoteTime"), max_tokens: tr("NoteLength"), refusal: tr("NoteRefusal") };
-    const reply = data.reply || "";
+    const reply = typeof data.reply === "string" ? data.reply : "";
     const meta = [data.filesRead?.length ? tr("ReadFiles", { files: data.filesRead.join(", ") }) : "", ...(data.notes || []).map((n) => notes[n] || "")].filter(Boolean);
     const proposal = data.proposal ? decodeProposal(data.proposal) : null;
     c.messages.push({ role: "assistant", content: reply || (proposal ? `I proposed changes: ${proposal.summary || proposal.message}` : "…") });
-    add(id, h("div", { class: "bubble agent" }, reply || "…", meta.length ? h("div", { class: "meta" }, meta.join(" · ")) : null));
-    if (proposal) add(id, proposalCard(proposal, data.proposal));
+    add(c, h("div", { class: "bubble agent" }, reply || "…", meta.length ? h("div", { class: "meta" }, meta.join(" · ")) : null));
+    if (proposal) add(c, proposalCard(proposal, data.proposal));
+  }
+
+  // Stops waiting for this chat's answer. The function may still finish on Netlify; its answer is ignored.
+  function cancel() {
+    if (!current) return;
+    chatFor(current).pending?.abort("cancel");
+    $("msgInput").focus();
   }
 
   function newChat() {
     if (!current) return;
-    chats.set(current, { messages: [], nodes: [] });
+    chatFor(current).pending?.abort("new");
+    chats.set(current, freshChat());
     renderLog();
+    syncComposer();
     $("msgInput").focus();
   }
 
@@ -269,7 +336,10 @@
           /^https:\/\/github\.com\//.test(data.url || "") ? h("a", { href: data.url, target: "_blank", rel: "noopener noreferrer" }, tr("ViewCommit")) : "");
       } else {
         result.className = "result err";
-        result.textContent = tr("CommitFailed") + " " + (data.error || tr("Offline"));
+        // No clear answer (a 504 page, a 500, an empty body): the commit may have landed, so say to check first.
+        // Approving again is safe either way: a commit that landed makes the proposal stale.
+        const unclear = !data.error && status !== 0 && (status >= 500 || status === 200);
+        result.textContent = tr("CommitFailed") + " " + (unclear ? tr("CommitUnknown") : reason(status, data));
         approve.disabled = discard.disabled = false; sync();
       }
     });
@@ -277,6 +347,9 @@
   }
 
   // ---------- Wiring ----------
+  // Cancel lives next to Send and shows only while this chat waits for an answer (agents.html stays as it is).
+  const cancelBtn = h("button", { type: "button", id: "cancelBtn", class: "ghost", hidden: true, onclick: cancel }, tr("Cancel"));
+  $("sendBtn").after(cancelBtn);
   function grow() { const el = $("msgInput"); el.style.height = "auto"; el.style.height = Math.min(el.scrollHeight, window.innerHeight * 0.4) + "px"; }
   $("composer").addEventListener("submit", send);
   $("msgInput").addEventListener("input", grow);
@@ -284,7 +357,7 @@
   $("backBtn").addEventListener("click", () => { if (history.state?.agent) history.back(); else showTeam(); });
   $("newChatBtn").addEventListener("click", newChat);
   window.addEventListener("popstate", () => {
-    const id = decodeURIComponent(location.hash.slice(1));
+    const id = hashAgent();
     if (id && agents.some((x) => x.id === id)) openChat(id, { push: false, focus: false }); else showTeam();
   });
 

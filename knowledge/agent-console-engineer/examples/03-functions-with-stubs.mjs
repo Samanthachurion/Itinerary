@@ -3,7 +3,7 @@
 import { ok, done } from "../../_tools/app.mjs";
 import { startStubs, serveConsole } from "../../_tools/console-stubs.mjs";
 
-const stubs = await startStubs({ files: { "README.md": "# Italy Itinerary\n\nA trip planner.\n" } });
+const stubs = await startStubs({ files: { "README.md": "# Italy Itinerary\n\nA trip planner.\n" }, slowMs: 300 });
 const { server, url } = await serveConsole({ env: stubs.env });
 const call = async (p, tok, body) => {
   const r = await fetch(url + p, { method: body ? "POST" : "GET", headers: tok ? { authorization: "Bearer " + tok } : {}, body: body && JSON.stringify(body) });
@@ -52,8 +52,27 @@ for (const k of ["ANTHROPIC_API_KEY", "GITHUB_TOKEN"]) {
   ok(r.status === 503 && r.data.missing.includes(k) && !JSON.stringify(r.data).includes("sk-test"), `missing ${k}: 503 naming the variable, never a value`);
   process.env[k] = keep;
 }
-const keepSb = process.env.SUPABASE_URL; process.env.SUPABASE_URL = stubs.base + "/nowhere";
-ok((await call("/api/agents", ADMIN)).status === 401, "Supabase unreachable or wrong: denied (fails closed)");
+// Supabase can't answer: still denied (fails closed), but as 503 auth_unavailable, not as "signed out".
+const unavailable = async (label) => {
+  for (const p of ["/api/agents", "/api/agent-chat", "/api/agent-commit"]) {
+    const r = await call(p, ADMIN, p === "/api/agents" ? undefined : { agent: "qa-engineer", messages: [{ role: "user", content: "hi" }] });
+    if (!(r.status === 503 && r.data.code === "auth_unavailable" && !r.data.agents && !r.data.reply)) return ok(false, `${label}: ${p} answered ${r.status} ${r.data.code}`);
+  }
+  ok(true, `${label}: 503 auth_unavailable on all three functions (denied, not "signed out")`);
+};
+const keepSb = process.env.SUPABASE_URL;
+process.env.SUPABASE_URL = "http://127.0.0.1:9"; await unavailable("Supabase unreachable");
+process.env.SUPABASE_URL = stubs.base + "/nowhere"; await unavailable("wrong SUPABASE_URL (404)");
 process.env.SUPABASE_URL = keepSb;
+for (const f of [500, 429, "garbled"]) { stubs.faults.supabase = f; await unavailable(`Supabase answers ${f}`); }
+stubs.faults.supabase = null;
+const stillOut = await call("/api/agents", "not-a-real-token");
+ok(stillOut.status === 401 && stillOut.data.code === "expired", "a token Supabase refuses is still 401 expired");
+ok((await call("/api/agents", ADMIN)).status === 200, "Supabase back: the admin gets in again");
+
+// The stand-in's "slow" keyword really waits (it used to answer {} at once).
+const t0 = Date.now();
+const slow = await call("/api/agent-chat", ADMIN, { agent: "qa-engineer", messages: [{ role: "user", content: "a slow one" }] });
+ok(slow.status === 200 && /slow answer/.test(slow.data.reply) && Date.now() - t0 >= 250, `stand-in "slow" waits, then answers (${Date.now() - t0} ms)`);
 
 server.close(); stubs.server.close(); done();

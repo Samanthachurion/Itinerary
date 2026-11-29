@@ -14,4 +14,16 @@ for (const [name, t] of [["light", L], ["dark", D]]) {
     ok(r >= 4.5, `${name}: --${fg} on --card is ${r.toFixed(2)}:1 (needs 4.5)`);
   }
 }
+// The shipped tokens in style.css: filled buttons (white text) and green/red text on every surface.
+const live = readFileSync(new URL("../../../style.css", import.meta.url), "utf8");
+const [lLive, dLive] = live.split("@media (prefers-color-scheme: dark)");
+const LL = tokens(lLive), DD = { ...LL, ...tokens(dLive) };
+for (const [name, t] of [["light", LL], ["dark", DD]]) {
+  const r0 = ratio("#ffffff", t["green-btn"]);
+  ok(r0 >= 4.5, `style.css ${name}: white on --green-btn is ${r0.toFixed(2)}:1 (needs 4.5)`);
+  for (const fg of ["green-text", "red-text"]) for (const bg of ["card", "bg", "soft"]) {
+    const r = ratio(t[fg], t[bg]);
+    ok(r >= 4.5, `style.css ${name}: --${fg} on --${bg} is ${r.toFixed(2)}:1 (needs 4.5)`);
+  }
+}
 done();

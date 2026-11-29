@@ -1,6 +1,10 @@
 :root {
   --green: #009246;
   --red: #ce2b37;
+  /* --green and --red stay for markers, dots and the flag. Text and filled buttons use the AA tokens below. */
+  --green-btn: #00813e;  /* white on it: 4.99:1 */
+  --green-text: #00813e; /* on --card 4.99, --bg 4.54, --soft 4.53 */
+  --red-text: #ce2b37;
   --bg: #f6f4ef;
   --card: #ffffff;
   --text: #1f2328;
@@ -16,6 +20,8 @@
     --muted: #9aa0a6;
     --line: #33373c;
     --soft: #1d2a23;
+    --green-text: #4cc483; /* on --card 7.25, --soft 6.77 */
+    --red-text: #ff7b84;   /* on --card 6.40 */
   }
 }
 * { box-sizing: border-box; }
@@ -53,25 +59,25 @@ input {
 }
 input:focus { outline: 2px solid var(--green); border-color: transparent; }
 button {
-  background: var(--green); color: #fff; border: 0; border-radius: 8px;
+  background: var(--green-btn); color: #fff; border: 0; border-radius: 8px;
   padding: 10px 14px; font-size: 1rem; font-weight: 600; cursor: pointer;
 }
 button:hover { filter: brightness(1.08); }
 button:disabled { opacity: .6; cursor: wait; }
 #addBtn { width: 100%; }
-button.link { background: none; color: var(--red); padding: 4px; font-size: .9rem; }
+button.link { background: none; color: var(--red-text); padding: 4px; font-size: .9rem; }
 .row { display: flex; gap: 8px; align-items: center; justify-content: space-between; }
 .row input { margin: 0; }
 .msg { min-height: 1.2em; margin: 8px 0 0; font-size: .9rem; }
-.msg.err { color: var(--red); }
-.msg.ok { color: var(--green); }
+.msg.err { color: var(--red-text); }
+.msg.ok { color: var(--green-text); }
 summary { cursor: pointer; font-weight: 600; }
 
 .group { border-top: 1px solid var(--line); padding-top: 12px; margin-top: 12px; }
 .groupHead { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 8px; }
 .cityName { display: flex; align-items: center; gap: 8px; font-weight: 700; font-size: 1.02rem; }
 .dot { width: 12px; height: 12px; border-radius: 50%; flex: none; }
-.go { font-size: .85rem; color: var(--green); font-weight: 600; text-decoration: none; white-space: nowrap; }
+.go { font-size: .85rem; color: var(--green-text); font-weight: 600; text-decoration: none; white-space: nowrap; }
 .go:hover { text-decoration: underline; }
 ol.stops { list-style: none; margin: 0; padding: 0; }
 .stop { display: flex; gap: 10px; padding: 8px; border-radius: 8px; cursor: pointer; }
@@ -86,7 +92,7 @@ ol.stops { list-style: none; margin: 0; padding: 0; }
 .stopNote { font-style: italic; }
 .hop { padding: 0 0 2px 44px; }
 .del { background: none; color: var(--muted); padding: 0 4px; font-size: 1.2rem; line-height: 1; align-self: flex-start; }
-.del:hover { color: var(--red); }
+.del:hover { color: var(--red-text); }
 .empty { color: var(--muted); text-align: center; padding: 18px 0 6px; }
 
 @media (max-width: 820px) {
@@ -128,7 +134,7 @@ textarea:focus { outline: 2px solid var(--green); border-color: transparent; }
 }
 .topNav a:hover { background: var(--soft); }
 .topNav a:focus-visible { outline: 2px solid var(--green); outline-offset: 2px; }
-.topNav a[aria-current="page"] { background: var(--soft); color: var(--green); }
+.topNav a[aria-current="page"] { background: var(--soft); color: var(--green-text); }
 .topNav [hidden] { display: none !important; }
 .topNav + .accountBtn { margin-left: 4px; }
 @media (max-width: 600px) {
@@ -147,7 +153,7 @@ textarea:focus { outline: 2px solid var(--green); border-color: transparent; }
 .sheet::backdrop { background: rgba(0,0,0,.35); backdrop-filter: blur(4px); -webkit-backdrop-filter: blur(4px); }
 .sheetHead { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 6px; }
 .sheetHead h2 { margin: 0; font-size: 1.2rem; }
-.sheet button.link { color: var(--green); min-height: 44px; }
+.sheet button.link { color: var(--green-text); min-height: 44px; }
 .sheet .closeBtn { color: var(--muted); }
 .sheet .wide { width: 100%; min-height: 44px; }
 .sheet button.secondary { background: var(--soft); color: var(--text); border: 1px solid var(--line); }
@@ -160,7 +166,7 @@ textarea:focus { outline: 2px solid var(--green); border-color: transparent; }
 .authLinks { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 4px; }
 .who { overflow-wrap: anywhere; }
 .who #authName:not(:empty)::after { content: " ·"; }
-.badge { display: inline-block; padding: 1px 8px; border-radius: 999px; font-size: .78rem; font-weight: 700; background: var(--soft); color: var(--green); }
+.badge { display: inline-block; padding: 1px 8px; border-radius: 999px; font-size: .78rem; font-weight: 700; background: var(--soft); color: var(--green-text); }
 .sheet [hidden], .accountBtn[hidden] { display: none !important; }
 @media (prefers-reduced-motion: no-preference) {
   .sheet[open] { animation: sheetIn .18s ease-out; }
