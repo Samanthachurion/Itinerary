@@ -7,8 +7,8 @@ description: "Deploy and run the Italy Itinerary app on Netlify (Free plan): Git
 ## Current setup
 - Site: https://itineraryit.netlify.app, connected to GitHub `Samanthachurion/Itinerary`.
 - Build command: empty. Publish directory: repo root. Production branch: `main`.
-- Plan: **Free** (see `docs/decisions.md`). Stay static; check current Free plan limits before
-  adding Functions, forms or heavy bandwidth.
+- Plan: **Free** (see `docs/decisions.md`): 300 credits a month for deploys, compute, bandwidth and
+  requests. When the limit is hit, every project on the account pauses until next month. Stay static.
 
 ## Files Netlify reads
 - `_headers` for security headers and caching (e.g. `sw.js` with `Cache-Control: no-cache`).

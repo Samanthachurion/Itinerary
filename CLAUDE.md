@@ -47,6 +47,9 @@ The project has a team of expert subagents in `.claude/agents/`, each loaded wit
 - **Agents hand work to each other through the orchestrator.** Experts don't have the Agent tool, so
   they can't start each other. Each expert ends its report with a **Handoffs** section saying who
   needs to do what next; the orchestrator reads it and briefs that expert with the context it needs.
+- **Each agent has its own knowledge** in `knowledge/<agent-name>/`: `docs/` holds notes from the official
+  documentation (each with its source link) and `examples/` holds worked examples. Every agent reads its folder
+  before answering and prefers it over memory. Run the runnable examples with `bash knowledge/run-examples.sh`.
 - Experts don't commit. After `qa-engineer` passes a change, the orchestrator commits and pushes to `main`.
 - To add or change an agent or skill, use `meta-agent`, and keep `docs/expert-roster.md` in step.
 

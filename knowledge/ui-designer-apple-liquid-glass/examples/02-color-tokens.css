@@ -1,0 +1,16 @@
+/* Color tokens for the Italy Itinerary app. Every color has a light and dark value, and city colors
+   are always paired with a city name and stop number (never color alone). */
+:root {
+  --bg: #f6f4ef;          --card: #ffffff;        --text: #1f2328;   /* 15.8:1 on --card */
+  --muted: #5f646b;       /* 6.0:1 on --card: OK for small text */
+  --line: #e4e1da;
+  --accent: #00813e;      /* Italian green, darkened: #009246 is only 4.0:1 on white (fails AA for text); this is 5.0:1 */
+  --danger: #c0262f;      /* Italian red, 5.9:1 on white */
+  --city-1: #009246; --city-2: #ce2b37; --city-3: #1f6feb; --city-4: #b8860b;  /* map markers and dots */
+}
+@media (prefers-color-scheme: dark) {
+  :root {
+    --bg: #15171a;  --card: #1f2226;  --text: #eceae6;  --muted: #a3a8ae;  --line: #33373c;
+    --accent: #3cc47c;  --danger: #ff6b6b;
+  }
+}

@@ -13,7 +13,8 @@ description: "Use the free Photon and Nominatim (OpenStreetMap) searches the Ita
 
 ## Nominatim (OpenStreetMap)
 - `https://nominatim.openstreetmap.org/search?format=json&addressdetails=1&limit=1&countrycodes=it&q=...` in `geocodeOSM()`.
-- Usage policy: at most 1 request per second, identify the app (browser Referer is sent), no bulk use.
+- Usage policy: at most 1 request per second, identify the app (browser Referer is sent), cache results, no bulk use.
+- **Never use Nominatim for search-as-you-type**: its policy forbids client-side autocomplete. Suggestions use Photon.
   List import waits 350 ms between places; if many places fall through to Nominatim, wait 1 s.
 - City: `address.city`, `town`, `village`, `municipality`, `county`.
 

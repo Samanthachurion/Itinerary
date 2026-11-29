@@ -15,6 +15,12 @@ description: "Write, test and improve the Claude Code subagents in .claude/agent
 - Don't reuse built-in skill names (`code-review`, `simplify`, `verify`, `run`, `init`, `security-review`).
 - Docs: https://code.claude.com/docs/en/sub-agents and https://code.claude.com/docs/en/skills
 
+## Knowledge folders
+- Every agent has `knowledge/<agent-name>/docs/` (notes from official docs, each with source link and
+  retrieval date) and `examples/` (2-3 small worked examples). Agents read them first ("Before you answer").
+- New agent → new knowledge folder. Changed docs upstream → update the note, its date, and dependent examples.
+- Runnable examples (`.mjs`) must pass: `bash knowledge/run-examples.sh`.
+
 ## Team rules built into the files
 - Only `orchestrator` has the `Agent` tool. Experts can't start each other, so every handoff
   goes back through the orchestrator.

@@ -26,7 +26,8 @@ description: "Work with Google Maps Platform in the Italy Itinerary app: Maps Ja
   details fetch is expected. Each list import runs one Text Search per place (59 for a 59-place list).
 - Load the script once; don't geocode on every render.
 
-## Terms
-Google's terms limit storing Google content (for example coordinates and addresses) long-term and
-require showing results on a Google map with attribution. The app saves Google-found addresses and
-coordinates in the browser: check the current terms before relying on that more.
+## Terms (see knowledge/maps-places-integration/docs/google-maps-policies-caching.md)
+- Place IDs may be stored indefinitely. Latitude/longitude may be cached for up to 30 consecutive days.
+- No extra attribution is needed when content is shown on a Google map.
+- Open issue: the app keeps Google-found coordinates and addresses in the browser with no time limit.
+  Fix options: store the place ID and refresh, or re-geocode stops older than 30 days.

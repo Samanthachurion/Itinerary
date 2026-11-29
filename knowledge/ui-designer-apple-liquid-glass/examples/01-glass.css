@@ -1,0 +1,26 @@
+/* Liquid Glass-style floating control for the web (regular variant: blurs and holds text).
+   Use on the control layer only (header, floating sheet over the map), never on the trip list itself. */
+:root {
+  --glass-bg: rgb(255 255 255 / 0.62);
+  --glass-edge: rgb(255 255 255 / 0.7);
+  --glass-shadow: 0 8px 32px rgb(0 0 0 / 0.12);
+  --glass-text: #1f2328;
+  --solid-bg: #ffffff;
+}
+@media (prefers-color-scheme: dark) {
+  :root { --glass-bg: rgb(32 34 38 / 0.58); --glass-edge: rgb(255 255 255 / 0.14); --glass-text: #eceae6; --solid-bg: #1f2226; }
+}
+.glass {
+  background: var(--glass-bg);
+  -webkit-backdrop-filter: blur(20px) saturate(180%);   /* older Safari only; Safari 18+ supports the standard property */
+  backdrop-filter: blur(20px) saturate(180%);
+  border: 1px solid var(--glass-edge);
+  border-radius: 20px;
+  box-shadow: var(--glass-shadow);
+  color: var(--glass-text);
+}
+/* Solid fallbacks: no backdrop-filter, more contrast requested, or less transparency (Chromium only). */
+@supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) { .glass { background: var(--solid-bg); } }
+@media (prefers-contrast: more) { .glass { background: var(--solid-bg); backdrop-filter: none; -webkit-backdrop-filter: none; border-color: currentColor; } }
+@media (prefers-reduced-transparency: reduce) { .glass { background: var(--solid-bg); backdrop-filter: none; -webkit-backdrop-filter: none; } }
+@media (prefers-reduced-motion: no-preference) { .glass { transition: transform .2s ease-out, box-shadow .2s ease-out; } }
