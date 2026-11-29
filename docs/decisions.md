@@ -40,3 +40,17 @@ applies to this app.
 - **Today:** Not used. This app has no Agent Console and nothing that writes to GitHub.
   *(Originally decided for the weather app's Agent Console, which commits to GitHub from Netlify
   Functions.)*
+
+## 2026-11-29: Travel buddies get a link to a copy of the trip
+
+- **Decision:** The app is for the user and their travel buddies. Sharing is a link that carries the
+  whole trip; opening it gives the recipient their own copy. No shared live trip and no server.
+- **Why:** Works on the static site and the Netlify Free plan, and keeps every person's edits separate.
+  A live shared trip would need Netlify Functions and storage (see the Netlify engineer's notes).
+
+## 2026-11-29: Spanish and English, matching the phone's language
+
+- **Decision:** The interface is available in Spanish and English with a switch. It starts in the
+  device's language (Spanish if the phone is in Spanish, otherwise English) and remembers the user's choice.
+
+See `docs/personalization.md` for all of the user's preferences.

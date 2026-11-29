@@ -1,0 +1,26 @@
+# Personalization
+
+What the user told us about how they'll use the Italy Itinerary app (2026-11-29). Agents design and build
+from this. Change it only when the user changes their mind.
+
+| Topic | Answer | What it means for the app |
+|---|---|---|
+| Who uses it | The user and their travel buddies | Built for one trip shared among a few friends; every visitor still starts with an empty trip |
+| Sharing | **Share a link to a copy** | A "Share trip" link carries the whole trip; whoever opens it gets their own copy to view or change. No server (stays static, Free plan) |
+| Language | **Spanish and English, with a switch** | Every button, message and help text in both languages |
+| Default language | **Match the phone** | Spanish if the device language is Spanish, otherwise English; the user's choice is remembered |
+| Getting around | **A mix** | Walking directions inside cities; for each hop between cities, choose train or car (train → link to train search; car → driving directions plus a ZTL warning) |
+| Trip plan | **Days with real dates** | Set dates per city; stops split into dated days; warnings for closing days (e.g. Uffizi on Mondays, Vatican Museums on most Sundays) |
+| Dates and city order | Not decided yet | Nothing pre-filled; dates and city order are set in the app later |
+
+The user's own Google Maps list (59 places: Rome, Florence, Pisa, Verona, Venice, Belluno area, Cinque Terre)
+is the test trip for every feature.
+
+## Build plan (proposed)
+
+1. **Spanish/English switch** (Wren writes both languages, Nico and Marco wire it, Tess tests both).
+2. **Dates per city and dated days**, with closed-day warnings (Chiara supplies the rules, Vittorio the data model, Wren the flow).
+3. **Train or car between cities** (Chiara, Marco, Wren).
+4. **Share a link to a copy** (Vittorio and Bruno: link format and safety; Wren: wording).
+
+Each step ships separately, after QA, so any one can be undone on its own.

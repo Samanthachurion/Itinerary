@@ -11,9 +11,9 @@ one left. It also suggests places as you type and imports a pasted Google Maps l
 - Stops are saved in the browser (`localStorage`).
 - Run locally: `python3 -m http.server 8000` in the repo root, then open http://localhost:8000.
 
-## Decisions
+## Decisions and preferences
 
-Follow `docs/decisions.md`. In short: no server proxy for Google Maps lists (import by paste, link
+Read `docs/personalization.md` (who uses the app and how) before designing anything. Follow `docs/decisions.md`. In short: no server proxy for Google Maps lists (import by paste, link
 out to Google Maps); approved changes go straight to `main`; stay on Netlify's Free plan; use a
 fine-grained personal access token if a GitHub token is ever needed.
 
