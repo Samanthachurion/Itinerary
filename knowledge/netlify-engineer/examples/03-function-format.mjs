@@ -1,6 +1,5 @@
 // The current Netlify Functions format, run locally with Node's built-in Request/Response.
-// Not used by this app (static site, Free plan), but this is what a function should look like if one is ever added
-// (e.g. netlify/functions/health.mjs). Limits to remember: 60 s synchronous, 15 min background.
+// The shape every function in netlify/functions/ follows (the Agent Console's agents, agent-chat, agent-commit). Limits to remember: 60 s synchronous, 15 min background.
 import { ok, done } from "../../_tools/app.mjs";
 
 // --- netlify/functions/health.mjs ---

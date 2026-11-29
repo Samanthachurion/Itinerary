@@ -6,12 +6,12 @@ Each agent's model (its "brain"), first name and personality. The model is set w
 ## How models were chosen
 
 - **`opus`** for hard reasoning where mistakes are costly: the orchestrator, the software architect, the
-  security expert and the Supabase Auth engineer. (The template's agent-console engineer would also be on Opus; this app has no console.)
+  security expert, the Supabase Auth engineer and the agent-console engineer.
 - **`sonnet`** for strong everyday engineering and design: most of the team.
-- **`haiku`** for small, well-defined jobs: the Netlify engineer, because this is a static site on the Free plan
-  with no functions. Any header change it makes is also reviewed by security.
+- **`haiku`** for small, well-defined jobs: the Netlify engineer (deploy checks, headers, rollbacks on the Free plan).
+  Any header or function-settings change it makes is also reviewed by security.
 
-Opus costs more per run, so it is kept for the four roles where one wrong decision is expensive.
+Opus costs more per run, so it is kept for the five roles where one wrong decision is expensive.
 If a Haiku or Sonnet agent keeps missing things, move it up a tier (and record why here).
 
 ## The team
@@ -30,3 +30,10 @@ If a Haiku or Sonnet agent keeps missing things, move it up a tier (and record w
 | `qa-engineer` | **Tess** | `sonnet` | Writing and running browser tests and judging failures is everyday engineering. | Thorough, friendly and immovable. Reproduces before believing, reports with exact steps, and won't pass a change because it's "probably fine". | [`knowledge/qa-engineer/`](../knowledge/qa-engineer/) |
 | `netlify-engineer` | **Dario** | `haiku` | A small, well-defined job on this static Free-plan site: deploy checks, _headers, rollback steps. Security reviews any header change. | Steady operator who loves a checklist. Short, factual reports, watches the Free-plan credits, and always knows how to roll back. | [`knowledge/netlify-engineer/`](../knowledge/netlify-engineer/) |
 | `supabase-auth-engineer` | **Livia** | `opus` | Sign-in, roles and Row Level Security fail silently: one wrong grant or policy lets anyone read or promote themselves, and a leaked secret key opens the whole database. Worth the extra cost; `security` still reviews. | Precise and unhurried gatekeeper. Trusts the database, not the browser; reads every policy as an attacker would; and explains each rule with the request it stops. | [`knowledge/supabase-auth-engineer/`](../knowledge/supabase-auth-engineer/) |
+| `agent-console-engineer` | **Enzo** | `opus` | The console holds the Claude API key and a GitHub token that can commit to `main`. A wrong check lets someone else commit, or a model's output land unreviewed. Worth the extra cost; `security` still reviews. | Careful systems builder who treats every model output as a suggestion, not a command. Keeps the human in the loop, counts seconds and tokens, and can show exactly what will be committed before anything is. | [`knowledge/agent-console-engineer/`](../knowledge/agent-console-engineer/) |
+
+## In the Agent Console
+
+The Agents page (`agents.html`) chats with each agent on the model in its own file. `opus`, `sonnet` and `haiku`
+map to Claude API model IDs in `netlify/lib/agent-models.json`, copied from https://platform.claude.com/docs/en/models/overview
+(checked 2026-11-29). Change a tier there (or with `MODEL_OPUS` / `MODEL_SONNET` / `MODEL_HAIKU` in Netlify), not in code.

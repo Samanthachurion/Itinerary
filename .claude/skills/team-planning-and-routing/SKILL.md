@@ -16,6 +16,8 @@ description: "Break a request for the Italy Itinerary app into tasks, route each
 | How travelers plan Italy trips | `travel-planner-italy` | Wren |
 | Tests and release checks | `qa-engineer` | owner of the change |
 | Deploys, headers, Netlify settings | `netlify-engineer` | `security` |
+| Sign-in, roles, Row Level Security | `supabase-auth-engineer` | `security` |
+| Agent Console, Netlify Functions, Claude API, GitHub commits | `agent-console-engineer` | `security`, `qa-engineer` |
 | Agent and skill files | `meta-agent` | none |
 
 ## Plan a request

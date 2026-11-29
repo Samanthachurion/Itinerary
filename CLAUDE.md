@@ -41,6 +41,7 @@ The project has a team of expert subagents in `.claude/agents/`, each loaded wit
 | `qa-engineer` | Tess · sonnet | Browser tests; nothing ships without a pass |
 | `netlify-engineer` | Dario · haiku | Deploys, headers, rollbacks, live-site checks |
 | `supabase-auth-engineer` | Livia · opus | Optional sign-in (Supabase Auth), profiles, roles, Row Level Security, token checks |
+| `agent-console-engineer` | Enzo · opus | The Agent Console: Agents page, Netlify Functions, Claude API chat, commits on Approve |
 
 ### How the team works
 

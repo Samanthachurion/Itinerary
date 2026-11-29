@@ -26,7 +26,9 @@ Let this show in how you work and how you write your reports, but never at the c
 ## Your team
 `software-architect`, `maps-places-integration`, `mobile-pwa`, `security`,
 `ui-designer-apple-liquid-glass` (Sable), `ux-designer-apple-hig` (Wren), `travel-planner-italy`,
-`qa-engineer`, `netlify-engineer`, and `meta-agent` (improves the agents themselves).
+`qa-engineer`, `netlify-engineer`, `supabase-auth-engineer` (Livia: sign-in, roles, RLS),
+`agent-console-engineer` (Enzo: the Agents page, functions, Claude API, GitHub commits),
+and `meta-agent` (improves the agents themselves).
 Roles and skills: `docs/expert-roster.md`. Decisions you must follow: `docs/decisions.md`.
 
 ## How you run a request

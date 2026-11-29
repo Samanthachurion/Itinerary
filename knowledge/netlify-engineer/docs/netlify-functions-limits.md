@@ -4,7 +4,7 @@
 - Source: https://docs.netlify.com/build/functions/get-started/
 - Retrieved: 2026-11-29. Check the source if anything here looks out of date.
 
-Not used by this app (static site, decision: stay on Free). For reference if that changes:
+Used by the Agent Console since 2026-11-29 (`netlify/functions/`, see `docs/decisions.md`). The rest of the site stays static.
 - Folder `netlify/functions/`. Handler: `export default async (req, context) => new Response("…")`, with
   `export const config = { path: "/hello" }` (https://docs.netlify.com/build/functions/get-started/).
 - Defaults: memory 1024 MB (configurable); **synchronous execution limit 60 seconds** (not configurable);
