@@ -49,7 +49,99 @@ To set it up (Supabase project, the `profiles` table, Google sign-in, and making
 [docs/setup-supabase-auth.md](docs/setup-supabase-auth.md). Use only the Supabase **project URL** and
 **publishable key** in `config.js`, never the secret key. Security rules: [docs/security.md](docs/security.md).
 
+## Pages
+
+- **Trip** (`index.html`): the planner.
+- **How it works** (`how-it-works.html`): what the app does, where your trip is saved, and how the team and the Agent
+  Console work.
+- **Resources** (`resources.html`): every link the project relies on (this repo, the live site,
+  https://mcp-api.netlify.app/, the setup guide, and the official docs for each service).
+- **Setup guide** (`guide/`): step by step, from deploying to switching on the Agent Console.
+- **Agents** (`agents.html`): the Agent Console, for `super_admin` accounts only. Its link appears in the header once
+  you're signed in as one.
+
+## Agent Console (admins only)
+
+The **Agents** page lists every agent in `.claude/agents/` with its name, model, personality and knowledge. Pick one
+and chat: each agent answers with its own instructions, the skills it preloads, its own `knowledge/<agent>/` folder and
+the model named in its file, through a Netlify Function. An agent can read the repo's files on GitHub and propose
+changes. You see them as a diff, and nothing is saved until you click **Approve and commit**. Then the change is
+committed to `main` on GitHub and Netlify redeploys the site.
+
+- Only accounts with the `super_admin` role can use it; the server checks the sign-in and the role on every request.
+- `.env`, `.git`, `.github`, `vendor/` and key files can never be changed from the console. Hosting, sign-in and server
+  files (`netlify.toml`, `_headers`, `netlify/`, `config.js`, `auth.js`, `supabase/`, `.claude/`) need an extra tick.
+- If a file changed on GitHub after the diff was made, Approve stops and asks you to ask the agent again.
+- To undo an approved change, revert its commit. Never force-push `main`.
+- Rules and reasons: [docs/decisions.md](docs/decisions.md) and [docs/security.md](docs/security.md).
+
 ## Deploy on Netlify
 
-Plain HTML/CSS/JS, no build step. In Netlify, use the repo root as the publish directory and
-leave the build command empty (or drag this folder into Netlify Drop).
+The app is plain HTML/CSS/JS with no build step. `netlify.toml` holds the settings: the repo root is published as it is,
+and the Agent Console's three functions are in `netlify/functions/` (with `.claude/` and `knowledge/` bundled for them).
+
+1. In Netlify: **Add new project** > **Import an existing project** > pick this GitHub repo. Leave the build settings
+   empty; `netlify.toml` sets them. Click **Deploy**. Every commit to `main` redeploys.
+2. Optional: add a Google Maps key (above).
+3. For the Agent Console:
+   1. Set up sign-in and make yourself `super_admin`: [docs/setup-supabase-auth.md](docs/setup-supabase-auth.md).
+   2. Create a Claude API key in the Claude Console (https://platform.claude.com/) and set a monthly spend limit.
+   3. Create a GitHub **fine-grained** personal access token: only the `Samanthachurion/Itinerary` repository,
+      **Contents: Read and write**, with an expiry date.
+   4. In Netlify, **Project configuration** > **Environment variables**, add the variables below with the **Functions**
+      scope, marking the key and token **Contains secret values**.
+   5. **Deploys** > **Trigger deploy**, then open **Agents** on the site.
+
+The full walk-through, with every click, is the [setup guide](guide/index.html).
+
+### Environment variables (Netlify, Functions scope)
+
+| Name | Needed | What it is |
+|---|---|---|
+| `ANTHROPIC_API_KEY` | For chat | Claude API key. Secret. |
+| `GITHUB_TOKEN` | For chat and Approve | Fine-grained token: this repo only, Contents read/write, with an expiry. Secret. |
+| `SUPABASE_URL` | Yes | The Supabase project URL (same as in `config.js`). |
+| `SUPABASE_PUBLISHABLE_KEY` | Yes | The publishable key (same as in `config.js`). Never the secret key; the functions refuse one. |
+| `GITHUB_REPO` | No | Default `Samanthachurion/Itinerary`. |
+| `GITHUB_BRANCH` | No | Default `main`. |
+| `PROPOSAL_SIGNING_SECRET` | No | Long random text that seals proposals. Default: derived from `GITHUB_TOKEN`. |
+| `CONSOLE_MAX_TOKENS` | No | Cap on each answer, default `4000` (512-16000). Keeps a message inside Netlify's 60-second limit. |
+| `CONSOLE_EFFORT` | No | `low` (default), `medium` or `high`. Higher is slower. |
+| `MODEL_OPUS`, `MODEL_SONNET`, `MODEL_HAIKU` | No | Override the Claude model ID for that tier. Defaults are in `netlify/lib/agent-models.json`. |
+
+The Netlify Free plan has 300 credits a month for deploys, bandwidth, requests and function time, and a 60-second limit
+per function call. If the limit is reached, every project on the account pauses until next month. Each chat message is
+one function call and each Approve is one production deploy, so check **Usage** in Netlify now and then. Claude API use
+is billed by Anthropic, separately.
+
+## Run it on your computer
+
+The trip planner:
+
+```bash
+python3 -m http.server 8000      # then open http://localhost:8000
+```
+
+The Agent Console, with stand-ins for Supabase, Claude and GitHub (no keys, nothing leaves your computer):
+
+```bash
+node knowledge/_tools/console-stubs.mjs 8787     # prints the variables to use
+# in a second terminal, with those variables set:
+SUPABASE_URL=http://127.0.0.1:8787/supabase SUPABASE_PUBLISHABLE_KEY=sb_publishable_test \
+ANTHROPIC_API_KEY=sk-test-claude ANTHROPIC_API_BASE=http://127.0.0.1:8787/claude \
+GITHUB_TOKEN=ghtest_token GITHUB_API_BASE=http://127.0.0.1:8787/github GITHUB_REPO=test-owner/test-repo \
+npx netlify-cli dev --offline --port 8888
+curl -H "Authorization: Bearer test-admin-token" http://localhost:8888/api/agents
+```
+
+`ANTHROPIC_API_BASE` and `GITHUB_API_BASE` only accept `https://` addresses or this computer, and are for testing only.
+
+## Tests
+
+```bash
+bash knowledge/run-examples.sh
+```
+
+Runs every example and browser test (Node 18+ and Playwright with Chromium). The Agent Console tests are
+`knowledge/agent-console-engineer/examples/*.mjs` and `knowledge/qa-engineer/examples/05-agent-console.mjs`
+(desktop and phone, the full Approve flow against a mocked GitHub). No test calls a real outside service.

@@ -30,6 +30,8 @@ applies to this app.
 - **What this means:** Keep the app a static site with no build step, and avoid features that
   need a paid plan or use up the Free plan's monthly limits (for example heavy Netlify Functions
   use). `netlify-engineer` checks Netlify's current plan limits before adding anything server-side.
+- **Changed 2026-11-29:** the Agent Console adds three Netlify Functions (see "Agent Console" below). The app
+  itself is still static with no build step; the Free plan still applies.
 
 ## 2026-11-29: Use a fine-grained personal access token if a GitHub token is ever needed
 
@@ -37,9 +39,8 @@ applies to this app.
   personal access token. Limit it to the `Samanthachurion/Itinerary` repository with only the
   permissions needed (for commits: *Contents: Read and write*), give it an expiry date, and keep it
   in Netlify's environment variables, never in the code.
-- **Today:** Not used. This app has no Agent Console and nothing that writes to GitHub.
-  *(Originally decided for the weather app's Agent Console, which commits to GitHub from Netlify
-  Functions.)*
+- **Today (2026-11-29):** used by the Agent Console's commit function as the Netlify variable `GITHUB_TOKEN`.
+  Steps to create it: `guide/index.html`, step 6.
 
 ## 2026-11-29: Travel buddies get a link to a copy of the trip
 
@@ -95,7 +96,8 @@ applies to this app.
 - **Binding rule for admin features:** Any admin page or action (for example an Agents page, chatting with
   agents, or approving changes, as in the user's other app) is open **only to `super_admin`**. Hiding a button in
   the browser is cosmetic; the real check is in the database (RLS) or on the server.
-- **Today:** this app has no admin pages. The **Admin** label on a `super_admin` account is display only.
+- **Today (2026-11-29):** the **Agents** page (Agent Console) is the first admin feature. Its link shows only for
+  `super_admin`, and every function behind it checks the role on every request.
 
 ## 2026-11-29: Every Netlify Function checks the Supabase token and role on every request
 
@@ -105,7 +107,7 @@ applies to this app.
   (publishable key, so RLS applies), allows only the roles the action needs (`super_admin` for admin actions),
   and refuses if Supabase can't be reached. Never trust a role sent by the browser or found in `user_metadata`.
 - **Reference code:** `knowledge/supabase-auth-engineer/examples/03-function-guard.mjs` (tested).
-- **Today:** the app has no Netlify Functions.
+- **Today (2026-11-29):** `netlify/lib/guard.mjs` does this for all three Agent Console functions.
 
 ## 2026-11-29: Load supabase-js from a vendored, pinned file
 
@@ -121,7 +123,60 @@ applies to this app.
 ## 2026-11-29: Sign-in doesn't change "stay static, Free plan"
 
 - **Decision:** Supabase Auth runs on Supabase, called straight from the browser. The site stays static on
-  Netlify's Free plan with no functions and no build step. Supabase's own plan and limits are the user's choice
-  in their Supabase account.
+  Netlify's Free plan with no build step. Supabase's own plan and limits are the user's choice
+  in their Supabase account. (Since 2026-11-29 the Agent Console adds functions; sign-in itself needs none.)
+
+## 2026-11-29: An admin-only Agent Console, with Netlify Functions
+
+- **Decision:** The site gets an **Agents** page (`agents.html`, `console.js`) where a `super_admin` sees every agent in
+  `.claude/agents/` (name, model, personality, knowledge) and chats with any of them. Three Netlify Functions do the
+  server work: `GET /api/agents`, `POST /api/agent-chat`, `POST /api/agent-commit` (`netlify/functions/`, shared code in
+  `netlify/lib/`). This replaces "stay static" for these three endpoints only; every other page is still static, and
+  there is still no build step (`netlify.toml` has an empty build command).
+- **Why:** The user asked for it (2026-11-29). Chatting with Claude and committing to GitHub need secrets that can't be in
+  the browser, so they must run on a server.
+- **Free plan limits** (from `knowledge/netlify-engineer/docs/`): 300 credits a month for deploys, compute, bandwidth and
+  requests; **a 60-second limit on synchronous functions**; and at the limit **every project on the account pauses**
+  until the next month (the user's other app shares it). So: the console is for one admin, each chat message is one
+  function call, each Approve is one production deploy, and the setup guide tells the user to watch **Usage**.
+- **Fitting in 60 seconds:** each message allows at most 6 model calls (tool rounds), `max_tokens` 4000 and effort `low`
+  by default (`CONSOLE_MAX_TOKENS`, `CONSOLE_EFFORT`), no new model call after 34 s and a hard abort at 52 s. Answers are
+  not streamed yet: the local build marks functions as streaming-capable, but the 60-second limit applies either way and
+  the official Netlify docs couldn't be read from the build sandbox to confirm streaming limits. Revisit if answers are
+  often cut off.
+- **Each agent is itself:** its system prompt is its own `.claude/agents/<name>.md` body, the skills it preloads and the
+  files in `knowledge/<name>/` (capped at 140 KB), on the model in its file. `netlify.toml` bundles those files with
+  `included_files` (checked with `netlify build --offline`: they sit next to the bundled function). A generated JSON
+  manifest was not needed, which keeps the repo free of a build step.
+- **Models:** `opus`, `sonnet`, `haiku` map to Claude API IDs in `netlify/lib/agent-models.json`, taken from
+  https://platform.claude.com/docs/en/models/overview on 2026-11-29 (`claude-opus-5-5`, `claude-sonnet-5-5`,
+  `claude-haiku-5-5`). Override with `MODEL_OPUS` / `MODEL_SONNET` / `MODEL_HAIKU`. Owner: `agent-console-engineer`.
+- **Secrets:** `ANTHROPIC_API_KEY` and `GITHUB_TOKEN` only in Netlify environment variables (secret, Functions scope).
+  Supabase: only the URL and publishable key, as before. Never the secret key.
+
+## 2026-11-29: Agents propose; only the owner's Approve commits
+
+- **Decision:** An agent can read repo files on GitHub and propose changes through a strict tool (`propose_changes`:
+  exact find-and-replace edits, whole-file writes or deletes). The server applies them to the current files, and the
+  page shows a line diff. Nothing is committed until the owner clicks **Approve and commit**. The commit goes straight
+  to `main` through the GitHub Git database API (one commit for all files, `force: false`), and Netlify redeploys.
+- **Safety (reviewed against `docs/security.md`):** the proposal is sealed with an HMAC (key: `PROPOSAL_SIGNING_SECRET`, or
+  derived from the GitHub token) and expires after 30 minutes; at Approve the server checks the token and `super_admin`
+  again, that the same person asked for it, every path and the content again, and that no file changed on GitHub since
+  the diff (base blob SHAs). Never: `.env`, `.git`, `.github`, `vendor/`, hidden files, key files, files outside the repo,
+  or content that looks like a secret. `netlify.toml`, `_headers`, `_redirects`, `netlify/`, `config.js`, `auth.js`,
+  `supabase/` and `.claude/` need an extra tick ("I've read the changes to the sensitive files").
+- **Commit messages:** the agent's subject and summary, then "Proposed in the Agent Console by <Name> (<agent>);
+  approved there by a super_admin." and a proposal ID. No email (the history may be public) and no model name.
+- **Undo:** revert the commit (`git revert`), never force-push.
+
+## 2026-11-29: How it works, Resources and a Setup guide at /guide/
+
+- **Decision:** Three plain pages with links in the header of every page: **How it works** (`how-it-works.html`),
+  **Resources** (`resources.html`: the GitHub repo, the live site, https://mcp-api.netlify.app/, the setup guide and every
+  official doc the project relies on) and the **Setup guide** at `/guide/` (`guide/index.html`).
+- **Why /guide/ is here:** the user named "the step-by-step guide at /guide/". No such page existed in this repo, and
+  neither mcp-api.netlify.app nor the live site could be opened from the build sandbox to check whether it meant a page
+  elsewhere, so the guide was written here. https://mcp-api.netlify.app/ is linked as given.
 
 See `docs/personalization.md` for all of the user's preferences.

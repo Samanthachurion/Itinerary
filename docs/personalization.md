@@ -27,7 +27,12 @@ is the test trip for every feature.
    Email and password, password reset and Continue with Google; profiles with a `user` / `super_admin` role.
    Next: the user sets up Supabase and Google Cloud (`docs/setup-supabase-auth.md`). New sign-in text is in
    `i18n.js` (keys starting with `auth`), ready for the Spanish/English switch (step 1).
-6. **Later, if wanted:** keep a signed-in person's trip in their account (needs a `trips` table with RLS;
+6. **Agent Console and help pages** (built 2026-11-29, tested with stand-ins; owner from now on: Enzo, the
+   `agent-console-engineer`). The admin-only **Agents** page lists the team and chats with any agent through Netlify
+   Functions; proposed changes show as a diff and are committed only on **Approve and commit**. **How it works**,
+   **Resources** and the **Setup guide** (`/guide/`) are linked in the header. Next: the user sets the Netlify variables
+   (`guide/index.html`, steps 5-7). The console text is in `i18n.js` (keys starting with `console` and `nav`).
+7. **Later, if wanted:** keep a signed-in person's trip in their account (needs a `trips` table with RLS;
    Vittorio, Livia, Bruno). Not started: the trip stays on the device today.
 
 Each step ships separately, after QA, so any one can be undone on its own.
