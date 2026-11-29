@@ -1,6 +1,7 @@
 // Stand-ins for the Agent Console's outside services, so the real functions can run locally with no network:
 // - Supabase Auth + profiles (GET /supabase/auth/v1/user, GET /supabase/rest/v1/profiles), with RLS (own row only)
 // - the Claude Messages API (POST /claude/v1/messages), scripted by keywords in the last user message
+//   ("slow" answers after `slowMs`, "hang" never answers until the caller gives up)
 // - the GitHub REST API for one repo (contents, git refs, commits, trees), in memory
 // Also: serveConsole() serves the app and routes /api/* to the real functions in netlify/functions.
 //
@@ -21,8 +22,11 @@ const REPO = "test-owner/test-repo";
 const sha1 = (s) => createHash("sha1").update(s).digest("hex");
 const blobSha = (text) => { const b = Buffer.from(text, "utf8"); return createHash("sha1").update(`blob ${b.length}\0`).update(b).digest("hex"); };
 
-export async function startStubs({ files, port = 0, tokens = TOKENS } = {}) {
+export async function startStubs({ files, port = 0, tokens = TOKENS, slowMs = 3000 } = {}) {
   const log = { claude: [], github: [], supabase: [] };
+  // Switches a test can flip at any time. faults.supabase: null (normal), a status such as 500 or 429,
+  // "garbled" (200 with a body that isn't JSON) or "hang" (never answers).
+  const faults = { supabase: null };
   // ---- the in-memory repository ----
   const repo = { files: new Map(Object.entries(files || { "README.md": "# Italy Itinerary\n\nA trip planner.\n", "app.js": "// app\n" })), commits: [] };
   const commitObj = (sha, tree, parents, message) => ({ sha, tree: { sha: tree }, parents: parents.map((p) => ({ sha: p })), message, html_url: `https://github.com/${REPO}/commit/${sha}` });
@@ -43,6 +47,9 @@ export async function startStubs({ files, port = 0, tokens = TOKENS } = {}) {
     if (u.pathname.startsWith("/supabase/")) {
       const tok = (req.headers.authorization || "").replace(/^Bearer /, "");
       log.supabase.push({ path: u.pathname, apikey: req.headers.apikey, tok });
+      if (faults.supabase === "hang") return; // the guard's own timeout ends the wait
+      if (faults.supabase === "garbled") { res.writeHead(200, { "content-type": "text/html" }); return res.end("<html>maintenance</html>"); }
+      if (typeof faults.supabase === "number") return send(faults.supabase, { msg: "stand-in fault" });
       if (!/^sb_publishable_/.test(req.headers.apikey || "")) return send(401, { msg: "bad apikey" });
       const who = tokens[tok];
       if (u.pathname === "/supabase/auth/v1/user") return who ? send(200, { id: who.id, email: who.email, user_metadata: who.user_metadata || {} }) : send(401, { msg: "invalid JWT" });
@@ -57,7 +64,13 @@ export async function startStubs({ files, port = 0, tokens = TOKENS } = {}) {
     if (u.pathname === "/claude/v1/messages") {
       log.claude.push({ headers: req.headers, body: data });
       if (req.headers["x-api-key"] !== "sk-test-claude") return send(401, { type: "error", error: { type: "authentication_error" } });
-      return send(200, scriptedReply(data));
+      const script = scriptedReply(data, slowMs);
+      if (script.wait === Infinity) return; // "hang": the caller's abort timeout (or a Cancel) ends it
+      if (script.wait) {
+        const ok = await new Promise((r) => { const t = setTimeout(() => r(true), script.wait); res.on("close", () => { clearTimeout(t); r(false); }); });
+        if (!ok) return; // the caller gave up first
+      }
+      return send(200, script.body);
     }
 
     // ---- GitHub ----
@@ -116,11 +129,20 @@ export async function startStubs({ files, port = 0, tokens = TOKENS } = {}) {
     const c2 = sha1("commit-out" + t2 + head); commits.set(c2, commitObj(c2, t2, [head], "outside change"));
     head = c2; repo.files = next;
   };
-  return { server, base, env, log, repo, pushOutside, head: () => head };
+  return { server, base, env, log, repo, faults, pushOutside, head: () => head };
 }
 
 // The scripted "model". Keywords in the last plain user message pick a script; tool results continue it.
-function scriptedReply(req) {
+// Returns { body, wait }: wait is how long to hold the answer back (ms; Infinity = never answer).
+function scriptedReply(req, slowMs) {
+  const body = scriptedBody(req);
+  const last = [...req.messages].reverse().find((m) => m.role === "user" && typeof m.content === "string")?.content.toLowerCase() || "";
+  if (last.includes("hang")) return { body, wait: Infinity };
+  if (last.includes("slow")) return { body, wait: slowMs };
+  return { body, wait: 0 };
+}
+
+function scriptedBody(req) {
   const name = (req.system?.[0]?.text || "").match(/You are (\S+) \(`([^`]+)`\)/) || [];
   const msgs = req.messages;
   const lastUserText = [...msgs].reverse().find((m) => m.role === "user" && typeof m.content === "string")?.content.toLowerCase() || "";
@@ -151,7 +173,7 @@ function scriptedReply(req) {
     return reply([text("I can't change .env files from the console: " + (toolResults[0].content || ""))]);
   }
   if (lastUserText.includes("hostile")) return reply([text('<img src=x onerror="window.__pwned=1"> <b>bold?</b>')]);
-  if (lastUserText.includes("slow")) return new Promise(() => {}); // never answers
+  if (lastUserText.includes("slow")) return reply([text("Sorry for the wait. Here is the slow answer.")]);
   return reply([text(`Ciao! I'm ${name[1] || "an agent"} (${name[2] || "?"}). You said: ${lastUserText}`)]);
 }
 

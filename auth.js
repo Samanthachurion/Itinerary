@@ -5,9 +5,13 @@
 // Security: never put text into the page with innerHTML here; use textContent.
 // The "Admin" label is only a display hint. Real access rules live in the database
 // (Row Level Security in supabase/migrations) and in server checks (docs/decisions.md).
+// Pages without the sign-in sheet (How it works, Resources, Guide) load this too: there it only reads the
+// saved session and role to show [data-admin-only] links, with no sign-in UI and no URL handling.
 
 (() => {
-  const SUPABASE_JS = "vendor/supabase-js/supabase-2.119.2.js";
+  // Resolved next to auth.js itself, so pages in subfolders (guide/) load the same file.
+  const SUPABASE_JS = new URL("vendor/supabase-js/supabase-2.119.2.js", document.currentScript?.src || location.href).href;
+  let sb = null, view = "signIn", user = null, profile = null, busy = false;
 
   // All text comes from i18n.js (keys starting with "auth"), ready for the Spanish/English switch.
   const tr = (key, values) => t("auth" + key, values);
@@ -28,7 +32,7 @@
       if (!state.configured || !sb) return null;
       try { const { data } = await sb.auth.getSession(); return data?.session?.access_token || null; } catch { return null; }
     },
-    openSignIn() { if (state.configured) open(user ? "account" : "signIn"); },
+    openSignIn() { if (state.configured && sheet) open(user ? "account" : "signIn"); },
   };
   function changed() {
     state.user = user; state.role = profile?.role || null;
@@ -61,9 +65,8 @@
   const $ = (id) => document.getElementById(id);
   const btn = $("accountBtn"), dialog = $("authDialog"), form = $("authForm");
   const email = $("authEmail"), password = $("authPassword"), msg = $("authMsg");
-  if (!btn || !dialog) return;
-
-  let sb = null, view = "signIn", user = null, profile = null, busy = false;
+  // The trip page and agents.html have the sign-in sheet; other pages only show the Agents link.
+  const sheet = !!(btn && dialog && form && email && password && msg);
   const here = () => location.origin + location.pathname;
 
   function say(text, kind = "") { msg.textContent = text; msg.className = "msg " + kind; }
@@ -105,9 +108,11 @@
   function setUser(u) {
     if (u?.id !== user?.id) profile = null;
     user = u;
-    btn.textContent = tr(u ? "AccountButton" : "SignInButton");
-    btn.setAttribute("aria-label", u ? `${tr("AccountButton")}: ${u.email || ""}` : tr("SignInButton"));
-    btn.classList.toggle("signedIn", !!u);
+    if (btn) {
+      btn.textContent = tr(u ? "AccountButton" : "SignInButton");
+      btn.setAttribute("aria-label", u ? `${tr("AccountButton")}: ${u.email || ""}` : tr("SignInButton"));
+      btn.classList.toggle("signedIn", !!u);
+    }
     if (u) loadProfile(u);
     changed();
   }
@@ -119,7 +124,7 @@
       if (error || !data || user?.id !== u.id) return;
       profile = data;
       changed();
-      if (view === "account") show("account", { keepMessage: true });
+      if (sheet && view === "account") show("account", { keepMessage: true });
     } catch { /* profile table not set up yet; sign-in still works */ }
   }
 
@@ -188,13 +193,14 @@
   }
 
   function start() {
-    const failed = urlError();
+    const failed = sheet ? urlError() : null;
+    // Only pages with the sheet take a code from the address bar (sign-in and reset links come back there).
     sb = window.supabase.createClient(url, key, {
-      auth: { flowType: "pkce", detectSessionInUrl: true, persistSession: true, autoRefreshToken: true },
+      auth: { flowType: "pkce", detectSessionInUrl: sheet, persistSession: true, autoRefreshToken: true },
     });
     // Don't await other Supabase calls inside this callback (supabase-js can deadlock); defer them.
     sb.auth.onAuthStateChange((event, session) => setTimeout(() => {
-      if (event === "PASSWORD_RECOVERY") { setUser(session?.user || null); return open("newPassword"); }
+      if (event === "PASSWORD_RECOVERY") { setUser(session?.user || null); if (sheet) open("newPassword"); return; }
       if (event === "SIGNED_OUT") return setUser(null);
       if (["INITIAL_SESSION", "SIGNED_IN", "USER_UPDATED"].includes(event)) {
         const u = session?.user || null;
@@ -203,23 +209,25 @@
       }
       if (event === "INITIAL_SESSION" && !state.ready) { state.ready = true; changed(); }
     }, 0));
-    btn.hidden = false;
+    if (sheet) btn.hidden = false;
     state.configured = true; changed();
     if (failed) open("signIn"), say(failed, "err");
   }
 
-  btn.addEventListener("click", () => open(user ? "account" : "signIn"));
-  form.addEventListener("submit", submit);
-  $("googleBtn").addEventListener("click", google);
-  $("signOutBtn").addEventListener("click", signOut);
-  dialog.addEventListener("click", (e) => {
-    const go = e.target.closest("[data-go]");
-    if (go) open(go.dataset.go);
-    else if (e.target === dialog) { // the backdrop counts as the dialog too; close only for taps outside the sheet
-      const r = dialog.getBoundingClientRect();
-      if (e.clientX < r.left || e.clientX > r.right || e.clientY < r.top || e.clientY > r.bottom) dialog.close();
-    }
-  });
+  if (sheet) {
+    btn.addEventListener("click", () => open(user ? "account" : "signIn"));
+    form.addEventListener("submit", submit);
+    $("googleBtn")?.addEventListener("click", google);
+    $("signOutBtn")?.addEventListener("click", signOut);
+    dialog.addEventListener("click", (e) => {
+      const go = e.target.closest("[data-go]");
+      if (go) open(go.dataset.go);
+      else if (e.target === dialog) { // the backdrop counts as the dialog too; close only for taps outside the sheet
+        const r = dialog.getBoundingClientRect();
+        if (e.clientX < r.left || e.clientX > r.right || e.clientY < r.top || e.clientY > r.bottom) dialog.close();
+      }
+    });
+  }
 
   const s = document.createElement("script");
   s.src = SUPABASE_JS;
