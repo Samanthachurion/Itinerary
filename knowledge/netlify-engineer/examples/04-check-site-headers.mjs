@@ -85,7 +85,12 @@ const consoleSrv = await serveConsole({ env: stubs.env });
 function startFront(mode) {
   return new Promise((resolve) => {
     const server = http.createServer(async (req, res) => {
-      const up = await fetch(consoleSrv.url + req.url);
+      let reqBody = ""; for await (const c of req) reqBody += c;
+      const up = await fetch(consoleSrv.url + req.url, {
+        method: req.method,
+        headers: { authorization: req.headers.authorization || "", "content-type": req.headers["content-type"] || "" },
+        body: ["GET", "HEAD"].includes(req.method) ? undefined : reqBody,
+      });
       const body = Buffer.from(await up.arrayBuffer());
       const p = new URL(req.url, "http://x").pathname;
       res.statusCode = up.status;
@@ -184,6 +189,8 @@ async function runMode(mode) {
     // Control: an inline script must be blocked and reported, so the empty list above means something.
     await page.evaluate(() => { const s = document.createElement("script"); s.textContent = "window.__pwned = 1"; document.body.append(s); });
     ok((await page.evaluate(() => window.__pwned)) === undefined, `${mode}: control: an injected inline script is blocked on agents.html`);
+    // The violation event is dispatched a moment later, so wait for it (up to 5 s) before reading the list.
+    await page.waitForFunction(() => window.__violations.some((x) => x.includes("script-src")), null, { timeout: 5000 }).catch(() => {});
     ok((await violations(page)).some((x) => x.includes("script-src")), `${mode}: control: that block is reported as a CSP violation`);
     await page.context().close();
   }

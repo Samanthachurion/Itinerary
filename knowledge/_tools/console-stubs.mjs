@@ -1,7 +1,7 @@
 // Stand-ins for the Agent Console's outside services, so the real functions can run locally with no network:
 // - Supabase Auth + profiles (GET /supabase/auth/v1/user, GET /supabase/rest/v1/profiles), with RLS (own row only)
 // - the Claude Messages API (POST /claude/v1/messages), scripted by keywords in the last user message
-//   ("slow" answers after `slowMs`, "hang" never answers until the caller gives up)
+//   (the whole word "slow" answers after `slowMs`; "hang" never answers until the caller gives up)
 // - the GitHub REST API for one repo (contents, git refs, commits, trees), in memory
 // Also: serveConsole() serves the app and routes /api/* to the real functions in netlify/functions.
 //
@@ -137,8 +137,8 @@ export async function startStubs({ files, port = 0, tokens = TOKENS, slowMs = 30
 function scriptedReply(req, slowMs) {
   const body = scriptedBody(req);
   const last = [...req.messages].reverse().find((m) => m.role === "user" && typeof m.content === "string")?.content.toLowerCase() || "";
-  if (last.includes("hang")) return { body, wait: Infinity };
-  if (last.includes("slow")) return { body, wait: slowMs };
+  if (/\bhang\b/.test(last)) return { body, wait: Infinity };
+  if (/\bslow\b/.test(last)) return { body, wait: slowMs };
   return { body, wait: 0 };
 }
 
@@ -173,7 +173,7 @@ function scriptedBody(req) {
     return reply([text("I can't change .env files from the console: " + (toolResults[0].content || ""))]);
   }
   if (lastUserText.includes("hostile")) return reply([text('<img src=x onerror="window.__pwned=1"> <b>bold?</b>')]);
-  if (lastUserText.includes("slow")) return reply([text("Sorry for the wait. Here is the slow answer.")]);
+  if (/\bslow\b/.test(lastUserText)) return reply([text("Sorry for the wait. Here is the slow answer.")]);
   return reply([text(`Ciao! I'm ${name[1] || "an agent"} (${name[2] || "?"}). You said: ${lastUserText}`)]);
 }
 
