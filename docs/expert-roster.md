@@ -1,0 +1,62 @@
+# Expert roster: Italy Itinerary
+
+The team of expert agents needed to design, build, test and deploy the Italy Itinerary app
+(itineraryit.netlify.app).
+
+**The app today:** plain HTML, CSS and JavaScript with no build step, deployed on Netlify from `main`.
+You add places in Italy and the app finds them on a Google map, groups them by city and orders each
+city's stops so each next stop is the closest one left. It suggests places as you type and can import
+a pasted Google Maps list. Stops are saved in the browser. It uses the Google Maps JavaScript API,
+Geocoding API and Places API (New), with the free Photon and Nominatim (OpenStreetMap) searches as
+fallbacks.
+
+## The team
+
+| # | Agent | Persona | Job |
+|---|-------|---------|-----|
+| 1 | `orchestrator` | | Runs the team: turns requests into tasks, sends each to the right expert, merges their work and decides when it is ready to ship. |
+| 2 | `meta-agent` | | Builds and improves the other agents: writes their instructions, gives them the right tools, and tunes them based on how their work turns out. |
+| 3 | `software-architect` | | Owns the app's structure and data model (stops, cities, saved data in the browser) and keeps it simple, fast and free of a build step. |
+| 4 | `maps-places-integration` | | Owns every place and map service: Google Maps, Geocoding and Places (New), the free Photon and Nominatim fallbacks, and the Google Maps list import. |
+| 5 | `mobile-pwa` | | Makes the app work well on a phone in Italy: installable to the home screen, usable on a weak signal, and showing the saved trip offline. |
+| 6 | `security` | | Protects users and the Google key: restricts the key, keeps pasted text and notes from running as code, and limits what is sent to outside services. |
+| 7 | `ui-designer-apple-liquid-glass` | **Sable** | Gives the app an Apple-style Liquid Glass look: materials, color, type, icons and motion, in light and dark mode. |
+| 8 | `ux-designer-apple-hig` | **Wren** | Designs how the app works, following Apple's Human Interface Guidelines: adding and importing places, the trip list and map, empty states, errors and wording. |
+| 9 | `qa-engineer` | | Tests every change in real browsers, with stand-ins for the map and place services, and blocks a release that breaks adding stops, grouping, ordering or the map. |
+| 10 | `netlify-engineer` | | Runs deploys: Git-based deploys from `main`, deploy previews, headers, rollbacks, and the site address that the Google key allows. |
+
+### Changes from the template roster
+
+- **Open-Meteo API expert → `maps-places-integration`.** This app doesn't use weather data. Its
+  outside services are Google Maps Platform and the free place searches.
+- **Agent-console engineer: left out.** This app has no Agent Console, no Netlify Functions and no
+  Claude API calls. Add this role if a console is ever built for this app.
+- **No extra roles added.** Everything this app does is covered by the ten roles above. For example,
+  accessibility belongs to Wren and QA, and the Google Maps list import belongs to
+  `maps-places-integration`.
+
+## Skills, and which agents share them
+
+| Skill | What it covers | Agents |
+|-------|----------------|--------|
+| Team planning and task routing | Breaking requests into tasks, picking the owner, sequencing work, judging when it's done | `orchestrator`, `meta-agent` |
+| Agent design and evaluation | Writing agent instructions, choosing tools, testing agents on sample tasks and improving them | `meta-agent`, `orchestrator` |
+| Plain HTML, CSS and JavaScript (no build) | Modern browser JavaScript, the DOM, CSS layout, no frameworks or bundlers | `software-architect`, `maps-places-integration`, `mobile-pwa`, `security`, `ui-designer-apple-liquid-glass`, `qa-engineer` |
+| App structure and browser storage | The data model for stops, saving in `localStorage`, moving old saved data forward safely | `software-architect`, `mobile-pwa`, `security` |
+| Google Maps Platform | Maps JavaScript API, Geocoding, Places API (New), markers and route lines, quotas, billing, API key setup | `maps-places-integration`, `software-architect`, `security`, `netlify-engineer` |
+| Free place searches | Photon and Nominatim: Italy-only results, usage rules, rate limits, fallbacks when Google isn't available | `maps-places-integration`, `qa-engineer` |
+| Map maths and stop ordering | Distance between points, nearest-next-stop ordering, grouping stops by city | `software-architect`, `maps-places-integration`, `qa-engineer` |
+| Italian places and addresses | City names (Roma and Rome), provinces and towns, how Italian addresses are written | `maps-places-integration`, `ux-designer-apple-hig`, `qa-engineer` |
+| Reading pasted text safely | Parsing a copied Google Maps list (names, ratings, notes, addresses) without trusting its contents | `maps-places-integration`, `security`, `qa-engineer` |
+| Web security | Escaping text before showing it, Content Security Policy, restricting the Google key to the site, privacy of what goes to outside services | `security`, `software-architect`, `netlify-engineer`, `qa-engineer` |
+| Installable and offline web apps | Web app manifest, service worker, offline trip view, staying within Google's rules on storing map data | `mobile-pwa`, `maps-places-integration`, `security`, `netlify-engineer` |
+| Mobile layout and touch | Small screens, safe areas, touch targets, keyboard and suggestion list on phones | `mobile-pwa`, `ui-designer-apple-liquid-glass`, `ux-designer-apple-hig`, `qa-engineer` |
+| Apple Human Interface Guidelines | Navigation, lists, forms, empty and error states, clear in-app wording | `ux-designer-apple-hig`, `ui-designer-apple-liquid-glass`, `mobile-pwa` |
+| Liquid Glass visual design | Glass materials, color, type, icons, motion, light and dark mode, contrast on glass | `ui-designer-apple-liquid-glass`, `ux-designer-apple-hig` |
+| Accessibility | WCAG 2.2, screen readers (VoiceOver), keyboard use, color contrast, reduced motion | `ux-designer-apple-hig`, `ui-designer-apple-liquid-glass`, `qa-engineer`, `mobile-pwa` |
+| Browser testing | Playwright tests with stand-ins for Google and the free searches, phone and desktop sizes, screenshots | `qa-engineer`, `maps-places-integration`, `netlify-engineer` |
+| Performance and cost | Fast first load, loading Google's script without blocking, limiting paid place lookups, especially during imports | `software-architect`, `maps-places-integration`, `mobile-pwa` |
+| Netlify hosting | Git deploys from `main`, deploy previews, `_headers` and redirects, rollbacks, custom domain | `netlify-engineer`, `security`, `mobile-pwa` |
+| Git and releases | Small clear commits, undoing changes with new commits instead of rewriting history, pushing to `main` | `orchestrator`, `netlify-engineer`, `software-architect` |
+| Code review | Checking changes for bugs, security problems and needless complexity before they ship | `software-architect`, `security`, `qa-engineer`, `meta-agent` |
+| Clear writing | README, in-app help and messages in plain language | `ux-designer-apple-hig`, `orchestrator`, `meta-agent` |
