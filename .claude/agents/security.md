@@ -11,6 +11,8 @@ skills:
   - installable-offline-web-apps
   - netlify-hosting
   - reviewing-changes
+  - supabase-auth-and-sessions
+  - supabase-row-level-security
 model: opus
 color: red
 ---

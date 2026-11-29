@@ -27,6 +27,7 @@ Models and personalities: see `docs/agent-brains.md`.
 | 9 | `qa-engineer` | **Tess** | Tests every change in real browsers, with stand-ins for the map and place services, and blocks a release that breaks adding stops, grouping, ordering or the map. |
 | 10 | `netlify-engineer` | **Dario** | Runs deploys: Git-based deploys from `main`, deploy previews, headers, rollbacks, and the site address that the Google key allows. |
 | 11 | `travel-planner-italy` | **Chiara** | Brings the traveler's view: plans realistic days in each city, travel between cities, opening hours and sights to book ahead, and checks that the app's features match how people really plan a trip to Italy. |
+| 12 | `supabase-auth-engineer` | **Livia** | Owns optional sign-in with Supabase Auth (email and password, password reset, Continue with Google), the profiles table and roles, Row Level Security, and the token-and-role check every server function must run. |
 
 ### Changes from the template roster
 
@@ -39,6 +40,9 @@ Models and personalities: see `docs/agent-brains.md`.
   like, how long to stay in each city, which sights need tickets booked ahead, and how to get from
   Florence to Venice. The other roles turn that into features. The other topics are already covered:
   accessibility by Wren and QA, and the Google Maps list import by `maps-places-integration`.
+- **Added 2026-11-29: `supabase-auth-engineer`.** The user asked for sign-in with Supabase Auth and a
+  `super_admin` role. Auth mistakes are silent and costly, so it gets its own owner (on Opus), with `security`
+  reviewing every change.
 
 ## Skills, and which agents share them
 
@@ -46,8 +50,8 @@ Models and personalities: see `docs/agent-brains.md`.
 |-------|----------------|--------|
 | Team planning and task routing | Breaking requests into tasks, picking the owner, sequencing work, judging when it's done | `orchestrator`, `meta-agent` |
 | Agent design and evaluation | Writing agent instructions, choosing tools, testing agents on sample tasks and improving them | `meta-agent`, `orchestrator` |
-| Plain HTML, CSS and JavaScript (no build) | Modern browser JavaScript, the DOM, CSS layout, no frameworks or bundlers | `software-architect`, `maps-places-integration`, `mobile-pwa`, `security`, `ui-designer-apple-liquid-glass`, `qa-engineer` |
-| App structure and browser storage | The data model for stops, saving in `localStorage`, moving old saved data forward safely | `software-architect`, `mobile-pwa`, `security` |
+| Plain HTML, CSS and JavaScript (no build) | Modern browser JavaScript, the DOM, CSS layout, no frameworks or bundlers | `software-architect`, `maps-places-integration`, `mobile-pwa`, `security`, `ui-designer-apple-liquid-glass`, `qa-engineer`, `supabase-auth-engineer` |
+| App structure and browser storage | The data model for stops, saving in `localStorage`, moving old saved data forward safely | `software-architect`, `mobile-pwa`, `security`, `supabase-auth-engineer` |
 | Google Maps Platform | Maps JavaScript API, Geocoding, Places API (New), markers and route lines, quotas, billing, API key setup | `maps-places-integration`, `software-architect`, `security`, `netlify-engineer` |
 | Free place searches | Photon and Nominatim: Italy-only results, usage rules, rate limits, fallbacks when Google isn't available | `maps-places-integration`, `qa-engineer` |
 | Map maths and stop ordering | Distance between points, nearest-next-stop ordering, grouping stops by city | `software-architect`, `maps-places-integration`, `qa-engineer` |
@@ -56,18 +60,20 @@ Models and personalities: see `docs/agent-brains.md`.
 | Getting around Italy | High-speed and regional trains (Trenitalia, Italo), metro and walking in cities, driving and limited-traffic zones (ZTL), airports | `travel-planner-italy`, `maps-places-integration` |
 | Sights, hours and bookings | Opening hours and closing days, timed tickets to book ahead (Vatican Museums, Colosseum, Uffizi, the Accademia's David, Borghese Gallery), church dress codes | `travel-planner-italy`, `maps-places-integration`, `qa-engineer` |
 | Reading pasted text safely | Parsing a copied Google Maps list (names, ratings, notes, addresses) without trusting its contents | `maps-places-integration`, `security`, `qa-engineer` |
-| Web security | Escaping text before showing it, Content Security Policy, restricting the Google key to the site, privacy of what goes to outside services | `security`, `software-architect`, `netlify-engineer`, `qa-engineer` |
+| Web security | Escaping text before showing it, Content Security Policy, restricting the Google key to the site, privacy of what goes to outside services | `security`, `software-architect`, `netlify-engineer`, `qa-engineer`, `supabase-auth-engineer` |
 | Installable and offline web apps | Web app manifest, service worker, offline trip view, staying within Google's rules on storing map data | `mobile-pwa`, `maps-places-integration`, `security`, `netlify-engineer` |
 | Mobile layout and touch | Small screens, safe areas, touch targets, keyboard and suggestion list on phones | `mobile-pwa`, `ui-designer-apple-liquid-glass`, `ux-designer-apple-hig`, `qa-engineer` |
 | Apple Human Interface Guidelines | Navigation, lists, forms, empty and error states, clear in-app wording | `ux-designer-apple-hig`, `ui-designer-apple-liquid-glass`, `mobile-pwa` |
 | Liquid Glass visual design | Glass materials, color, type, icons, motion, light and dark mode, contrast on glass | `ui-designer-apple-liquid-glass`, `ux-designer-apple-hig` |
 | Accessibility | WCAG 2.2, screen readers (VoiceOver), keyboard use, color contrast, reduced motion | `ux-designer-apple-hig`, `ui-designer-apple-liquid-glass`, `qa-engineer`, `mobile-pwa` |
-| Browser testing | Playwright tests with stand-ins for Google and the free searches, phone and desktop sizes, screenshots | `qa-engineer`, `maps-places-integration`, `netlify-engineer` |
+| Browser testing | Playwright tests with stand-ins for Google and the free searches, phone and desktop sizes, screenshots | `qa-engineer`, `maps-places-integration`, `netlify-engineer`, `supabase-auth-engineer` |
 | Performance and cost | Fast first load, loading Google's script without blocking, limiting paid place lookups, especially during imports | `software-architect`, `maps-places-integration`, `mobile-pwa` |
 | Netlify hosting | Git deploys from `main`, deploy previews, `_headers` and redirects, rollbacks, custom domain | `netlify-engineer`, `security`, `mobile-pwa` |
 | Git and releases | Small clear commits, undoing changes with new commits instead of rewriting history, pushing to `main` | `orchestrator`, `netlify-engineer`, `software-architect` |
-| Code review | Checking changes for bugs, security problems and needless complexity before they ship | `software-architect`, `security`, `qa-engineer`, `meta-agent` |
+| Code review | Checking changes for bugs, security problems and needless complexity before they ship | `software-architect`, `security`, `qa-engineer`, `meta-agent`, `supabase-auth-engineer` |
 | Clear writing | README, in-app help and messages in plain language | `ux-designer-apple-hig`, `orchestrator`, `meta-agent` |
+| Supabase Auth and sessions | Email and password sign-in, password reset, Continue with Google, supabase-js sessions, publishable vs secret keys, verifying tokens on a server | `supabase-auth-engineer`, `security`, `software-architect`, `qa-engineer` |
+| Supabase Row Level Security | Grants and policies, the profiles table and sign-up trigger, locking the role column, testing policies | `supabase-auth-engineer`, `security` |
 
 ## Where the team lives
 
@@ -101,3 +107,5 @@ rows in the table above. Skill folder names:
 | Git and releases | `git-and-releases` |
 | Code review | `reviewing-changes` (named so it doesn't clash with Claude Code's built-in `/code-review`) |
 | Clear writing | `clear-writing` |
+| Supabase Auth and sessions | `supabase-auth-and-sessions` |
+| Supabase Row Level Security | `supabase-row-level-security` |

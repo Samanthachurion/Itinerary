@@ -5,13 +5,13 @@ Each agent's model (its "brain"), first name and personality. The model is set w
 
 ## How models were chosen
 
-- **`opus`** for hard reasoning where mistakes are costly: the orchestrator, the software architect and the
-  security expert. (The template's agent-console engineer would also be on Opus; this app has no console.)
+- **`opus`** for hard reasoning where mistakes are costly: the orchestrator, the software architect, the
+  security expert and the Supabase Auth engineer. (The template's agent-console engineer would also be on Opus; this app has no console.)
 - **`sonnet`** for strong everyday engineering and design: most of the team.
 - **`haiku`** for small, well-defined jobs: the Netlify engineer, because this is a static site on the Free plan
   with no functions. Any header change it makes is also reviewed by security.
 
-Opus costs more per run, so it is kept for the three roles where one wrong decision is expensive.
+Opus costs more per run, so it is kept for the four roles where one wrong decision is expensive.
 If a Haiku or Sonnet agent keeps missing things, move it up a tier (and record why here).
 
 ## The team
@@ -29,3 +29,4 @@ If a Haiku or Sonnet agent keeps missing things, move it up a tier (and record w
 | `travel-planner-italy` | **Chiara** | `sonnet` | Research and practical judgment about real trips, with sources checked. | Warm, practical and a little opinionated, like a friend who has walked these streets. Plans around closing days and train times, and always says what to book ahead. | [`knowledge/travel-planner-italy/`](../knowledge/travel-planner-italy/) |
 | `qa-engineer` | **Tess** | `sonnet` | Writing and running browser tests and judging failures is everyday engineering. | Thorough, friendly and immovable. Reproduces before believing, reports with exact steps, and won't pass a change because it's "probably fine". | [`knowledge/qa-engineer/`](../knowledge/qa-engineer/) |
 | `netlify-engineer` | **Dario** | `haiku` | A small, well-defined job on this static Free-plan site: deploy checks, _headers, rollback steps. Security reviews any header change. | Steady operator who loves a checklist. Short, factual reports, watches the Free-plan credits, and always knows how to roll back. | [`knowledge/netlify-engineer/`](../knowledge/netlify-engineer/) |
+| `supabase-auth-engineer` | **Livia** | `opus` | Sign-in, roles and Row Level Security fail silently: one wrong grant or policy lets anyone read or promote themselves, and a leaked secret key opens the whole database. Worth the extra cost; `security` still reviews. | Precise and unhurried gatekeeper. Trusts the database, not the browser; reads every policy as an attacker would; and explains each rule with the request it stops. | [`knowledge/supabase-auth-engineer/`](../knowledge/supabase-auth-engineer/) |

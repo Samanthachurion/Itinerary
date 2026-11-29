@@ -11,6 +11,7 @@ skills:
   - performance-and-cost
   - git-and-releases
   - reviewing-changes
+  - supabase-auth-and-sessions
 model: opus
 color: blue
 ---

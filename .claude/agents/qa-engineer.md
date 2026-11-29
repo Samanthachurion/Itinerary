@@ -14,6 +14,7 @@ skills:
   - accessibility
   - browser-testing
   - reviewing-changes
+  - supabase-auth-and-sessions
 model: sonnet
 color: green
 ---
