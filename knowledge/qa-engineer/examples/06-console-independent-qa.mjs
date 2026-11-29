@@ -694,6 +694,21 @@ for (const vp of [{ width: 390, height: 844 }, { width: 320, height: 568 }]) {
   ok(await page.isVisible("#chat") && await page.isHidden("#agentList"), `${tag}: Chat opens full width, list hidden`);
   ok(await page.evaluate(() => { const r = document.getElementById("chat").getBoundingClientRect(); return r.left >= 0 && r.right <= window.innerWidth + 1; }), `${tag}: chat panel fits the width`);
   ok(await page.evaluate(() => parseFloat(getComputedStyle(document.getElementById("msgInput")).fontSize) >= 16), `${tag}: message box text is 16 px or more (iOS won't zoom)`);
+  // Pending reply: Cancel sits next to Send, is a 44 px target, fits the width, and works by touch.
+  await page.fill("#msgInput", "please hang"); await page.tap("#sendBtn");
+  await page.waitForSelector("#cancelBtn:not([hidden])");
+  const cb = await page.$eval("#cancelBtn", (c) => { const r = c.getBoundingClientRect(), s = document.getElementById("sendBtn").getBoundingClientRect(); return { w: Math.round(r.width), h: Math.round(r.height), right: Math.round(r.right), left: Math.round(r.left), sendH: Math.round(s.height) }; });
+  ok(cb.w >= 44 && cb.h >= 44 && cb.left >= 0 && cb.right <= vp.width, `${tag}: Cancel is a 44 px target inside the screen (${JSON.stringify(cb)})`);
+  ok((await wideness(page)).doc <= vp.width, `${tag}: with Cancel shown, no sideways scroll`);
+  const widths = await page.evaluate(() => ({ title: Math.round(document.getElementById("chatTitle").getBoundingClientRect().width), input: Math.round(document.getElementById("msgInput").getBoundingClientRect().width) }));
+  console.log(`INFO ${tag}: chat title ${widths.title} px wide, message box ${widths.input} px wide while Cancel is shown`);
+  if (widths.title < 50) bug(`${tag}: the chat title ("Tess") is squeezed to ${widths.title} px by the Team button, model chip and New chat in .chatHead (pages.css) and wraps one letter per line.`);
+  if (widths.input < 120) bug(`${tag}: while Cancel is shown the message box shrinks to ${widths.input} px (Send and Cancel sit beside it in .composer); stack the buttons or drop the label under 360 px.`);
+  await shot(page, `phone-${vp.width}-chat-pending-cancel`);
+  await page.tap("#cancelBtn");
+  await page.waitForFunction(() => document.querySelector("#cancelBtn").hidden);
+  ok((await page.inputValue("#msgInput")) === "please hang" && await page.isEnabled("#sendBtn"), `${tag}: tapping Cancel gives the text back and turns Send on`);
+  await page.fill("#msgInput", "");
   await ask(page, "update the readme for phones");
   await page.waitForSelector(".proposal");
   small = await targets("#chat");
@@ -868,7 +883,13 @@ const measure = (page, sels) => page.evaluate((sels) => {
     const pending = await measure(page, ["#cancelBtn", "#sendBtn", ".bubble.user", "#chatStatus", "#newChatBtn", "#backBtn"]);
     await shot(page, `contrast-agents-pending-${scheme}-390`);
     await page.tap("#cancelBtn");
-    await ask(page, "add security headers"); await page.waitForSelector(".proposal");
+    await page.waitForFunction(() => document.querySelector("#cancelBtn").hidden);
+    await page.fill("#msgInput", ""); // Cancel put the text back
+    // A sealed proposal (not the stand-in's keywords, whose results depend on what earlier tests committed).
+    const rf = repoFile("docs/notes.md");
+    await mockChatWith(page, fakeProposal({ files: [{ path: "docs/notes.md", action: "update", sensitive: false, ...rf, after: rf.before + "four\n" }, { path: "netlify.toml", action: "create", sensitive: true, baseSha: null, before: null, after: "# x\n" }] }));
+    await ask(page, "show a proposal");
+    await page.waitForSelector(".proposal"); await page.unroute("**/api/agent-chat");
     await page.route("**/api/agent-chat", (r) => r.fulfill({ status: 500, contentType: "text/plain", body: "boom" }));
     await ask(page, "force an error");
     await page.unroute("**/api/agent-chat");
@@ -881,6 +902,30 @@ const measure = (page, sels) => page.evaluate((sels) => {
     ok(log.errors.length === 0, `${scheme} 390 agents.html: no page errors ${log.errors.join("; ")}`);
     await context.close();
   }
+}
+
+// ================= 11. All five pages at 390 and 320, light and dark: no sideways scroll, screenshots =================
+for (const width of [390, 320]) for (const scheme of ["light", "dark"]) {
+  const vp = { width, height: width === 390 ? 844 : 568 };
+  const { context, page, log } = await newPage({ viewport: vp, colorScheme: scheme, session: S_ADMIN });
+  for (const p of PAGES) {
+    await page.goto(url + p);
+    if (p === "/agents.html") {
+      await page.waitForSelector(".agentCard");
+      await page.tap(".agentCard[data-agent='qa-engineer'] .chatBtn");
+      await page.fill("#msgInput", "please hang"); await page.tap("#sendBtn");
+      await page.waitForSelector("#cancelBtn:not([hidden])");
+      const r = await page.$eval("#cancelBtn", (c) => { const b = c.getBoundingClientRect(); return { left: b.left, right: b.right, h: b.height }; });
+      ok(r.left >= 0 && r.right <= width && r.h >= 44, `${scheme} ${width}: Cancel inside the screen and 44 px tall (${Math.round(r.right)} right, ${Math.round(r.h)} high)`);
+    } else await page.waitForFunction(() => !window.ItineraryAuth?.configured || window.ItineraryAuth.ready, null, { timeout: 10000 });
+    const w = await wideness(page);
+    ok(w.doc <= width, `${scheme} ${width}: ${p} has no sideways scroll (${w.doc})`);
+    const link = await page.$$eval(".topNav a[data-admin-only]", (a) => a.map((x) => !x.hidden && x.getBoundingClientRect().height >= 44 && x.getBoundingClientRect().right <= innerWidth));
+    if (p !== "/agents.html") ok(link.length === 1 && link[0], `${scheme} ${width}: ${p} shows the Agents link (admin), 44 px tall, inside the screen`);
+    await shot(page, `all-${scheme}-${width}-${p.replace(/\W+/g, "") || "trip"}`, { fullPage: true });
+  }
+  ok(log.errors.length === 0, `${scheme} ${width}: no page errors on any page ${log.errors.join("; ")}`);
+  await context.close();
 }
 
 await browser.close();
