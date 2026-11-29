@@ -69,8 +69,10 @@ changes. You see them as a diff, and nothing is saved until you click **Approve 
 committed to `main` on GitHub and Netlify redeploys the site.
 
 - Only accounts with the `super_admin` role can use it; the server checks the sign-in and the role on every request.
-- `.env`, `.git`, `.github`, `vendor/` and key files can never be changed from the console. Hosting, sign-in and server
-  files (`netlify.toml`, `_headers`, `netlify/`, `config.js`, `auth.js`, `supabase/`, `.claude/`) need an extra tick.
+- `.env`, `.git`, `.github`, `vendor/`, key files and non-Markdown files in `.claude/` can never be changed from the
+  console. Hosting, sign-in and server files (`netlify.toml`, `_headers`, `netlify/`, `config.js`, `auth.js`, `supabase/`,
+  `.claude/`), the console's own files (`agents.html`, `console.js`, `i18n.js`), `sw.js` and dependency files
+  (`package.json`, `requirements.txt`) need an extra tick.
 - If a file changed on GitHub after the diff was made, Approve stops and asks you to ask the agent again.
 - To undo an approved change, revert its commit. Never force-push `main`.
 - Rules and reasons: [docs/decisions.md](docs/decisions.md) and [docs/security.md](docs/security.md).

@@ -11,7 +11,11 @@ export const MAX_FILES = 10, MAX_FILE_BYTES = 200_000, TTL_MS = 30 * 60 * 1000;
 
 const ALLOWED_EXT = /\.(html|css|js|mjs|md|json|sql|toml|txt|svg|webmanifest)$/;
 const ALLOWED_NAMES = new Set(["_headers", "_redirects"]);
-const SENSITIVE = [/^netlify\.toml$/, /^_headers$/, /^_redirects$/, /^netlify\//, /^config\.js$/, /^auth\.js$/, /^supabase\//, /^\.claude\//];
+// Also sensitive: the scripts and page of the console itself (a change could hide later diffs or read the session),
+// the service worker (controls every page), and dependency files Netlify installs at deploy (install scripts run
+// before the functions are bundled, so they can change server code).
+const SENSITIVE = [/^netlify\.toml$/, /^_headers$/, /^_redirects$/, /^netlify\//, /^config\.js$/, /^auth\.js$/, /^supabase\//, /^\.claude\//,
+  /^(console|i18n|sw)\.js$/, /^agents\.html$/, /(^|\/)(package(-lock)?|deno|bun)\.jsonc?$|(^|\/)(requirements|runtime)\.txt$/];
 
 export function checkPath(p) {
   const bad = (reason) => ({ ok: false, reason });
@@ -25,6 +29,8 @@ export function checkPath(p) {
   if (parts[0] === "vendor") return bad("vendor/ holds pinned third-party code; update it by hand.");
   if (parts[0] === "node_modules" || parts[0] === ".netlify") return bad("Generated folders can't be changed.");
   if (parts.some((s) => s.startsWith(".") && s !== ".claude")) return bad("Hidden files can't be changed (except .claude/).");
+  // In .claude/ only Markdown (agents and skills). settings*.json and hook scripts run commands on the owner's computer.
+  if (parts[0] === ".claude" && !/\.md$/.test(p)) return bad("In .claude/ only Markdown files (agents and skills) can be changed.");
   if (/\.(pem|key|p12|pfx|crt)$|secret|credential|password/i.test(p)) return bad("Files that look like keys or secrets can't be changed.");
   const name = parts[parts.length - 1];
   if (!ALLOWED_EXT.test(name) && !ALLOWED_NAMES.has(name)) return bad("Only text files (html, css, js, mjs, md, json, sql, toml, txt, svg) can be changed.");
@@ -43,6 +49,10 @@ export function findSecret(text) {
   for (const [re, what] of SECRET_PATTERNS) if (re.test(text)) return what;
   return null;
 }
+
+// Bidirectional-text controls ("Trojan Source", CVE-2021-42574) make code look different in the diff from what runs.
+const BIDI = /[\u202A-\u202E\u2066-\u2069]/;
+export const hasBidi = (text) => typeof text === "string" && BIDI.test(text);
 
 // Applies one change to the file's current text (null if the file doesn't exist).
 export function applyChange(before, c) {
@@ -84,6 +94,7 @@ export async function buildFiles(changes, readFile) {
     if (f.after !== null && Buffer.byteLength(f.after) > MAX_FILE_BYTES) throw new Error(`${f.path} would be larger than ${MAX_FILE_BYTES / 1000} KB.`);
     const secret = f.after !== null && findSecret(f.after);
     if (secret && !(f.before && findSecret(f.before) === secret)) throw new Error(`${f.path} would contain what looks like ${secret}. Secrets never go in the repository.`);
+    if (hasBidi(f.after) && !hasBidi(f.before)) throw new Error(`${f.path} would contain hidden text-direction characters, which can make the diff misleading.`);
     files.push({ ...f, action: f.after === null ? "delete" : f.before === null ? "create" : "update" });
   }
   if (!files.length) throw new Error("The changes don't alter any file.");

@@ -164,8 +164,10 @@ applies to this app.
   derived from the GitHub token) and expires after 30 minutes; at Approve the server checks the token and `super_admin`
   again, that the same person asked for it, every path and the content again, and that no file changed on GitHub since
   the diff (base blob SHAs). Never: `.env`, `.git`, `.github`, `vendor/`, hidden files, key files, files outside the repo,
-  or content that looks like a secret. `netlify.toml`, `_headers`, `_redirects`, `netlify/`, `config.js`, `auth.js`,
-  `supabase/` and `.claude/` need an extra tick ("I've read the changes to the sensitive files").
+  non-Markdown files in `.claude/`, content that looks like a secret, or new hidden text-direction characters.
+  `netlify.toml`, `_headers`, `_redirects`, `netlify/`, `config.js`, `auth.js`, `supabase/`, `.claude/`, `agents.html`,
+  `console.js`, `i18n.js`, `sw.js` and dependency files (`package.json`, `requirements.txt`, ...) need an extra tick
+  ("I've read the changes to the sensitive files"). Security review 2026-11-29 added the last group.
 - **Commit messages:** the agent's subject and summary, then "Proposed in the Agent Console by <Name> (<agent>);
   approved there by a super_admin." and a proposal ID. No email (the history may be public) and no model name.
 - **Undo:** revert the commit (`git revert`), never force-push.

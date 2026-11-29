@@ -6,7 +6,7 @@ import { settings, missing } from "../lib/env.mjs";
 import { requireRole } from "../lib/guard.mjs";
 import { json, fail, readJson } from "../lib/http.mjs";
 import { github, GitHubError } from "../lib/github.mjs";
-import { checkPath, findSecret, open, signingKey, MAX_FILES, MAX_FILE_BYTES } from "../lib/proposal.mjs";
+import { checkPath, findSecret, hasBidi, open, signingKey, MAX_FILES, MAX_FILE_BYTES } from "../lib/proposal.mjs";
 
 export default async (req) => {
   if (req.method !== "POST") return fail(405, "Method not allowed.");
@@ -30,6 +30,7 @@ export default async (req) => {
     if (f.after !== null && (typeof f.after !== "string" || Buffer.byteLength(f.after) > MAX_FILE_BYTES)) return fail(400, `${f.path} is too large.`, { code: "too_large" });
     const secret = f.after && findSecret(f.after);
     if (secret && !(f.before && findSecret(f.before) === secret)) return fail(400, `${f.path} contains what looks like ${secret}.`, { code: "secret" });
+    if (hasBidi(f.after) && !hasBidi(f.before)) return fail(400, `${f.path} contains hidden text-direction characters.`, { code: "bidi" });
   }
   if (p.files.some((f) => checkPath(f.path).sensitive) && body?.confirmSensitive !== true)
     return fail(400, "This proposal changes sensitive files. Tick the confirmation box first.", { code: "confirm_sensitive" });
