@@ -1,0 +1,10 @@
+{
+  "source": "https://platform.claude.com/docs/en/models/overview",
+  "retrieved": "2026-11-29",
+  "note": "Maps the model: field in .claude/agents/*.md to a Claude API model ID. Override one with the MODEL_OPUS, MODEL_SONNET or MODEL_HAIKU environment variable. Check the source page before changing.",
+  "models": {
+    "opus": "claude-opus-5-5",
+    "sonnet": "claude-sonnet-5-5",
+    "haiku": "claude-haiku-5-5"
+  }
+}

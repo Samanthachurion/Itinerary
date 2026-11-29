@@ -1,0 +1,25 @@
+# Netlify settings for the Italy Itinerary app.
+# The app itself has no build step: the repo root is published as it is.
+# The Agent Console's server code lives in netlify/functions (see README.md, "Agent Console").
+
+[build]
+  publish = "."
+  command = ""
+
+[functions]
+  directory = "netlify/functions"
+  node_bundler = "esbuild"
+  # Each agent chats with its own instructions, skills and knowledge, so the functions need these files.
+  included_files = [
+    ".claude/agents/*.md",
+    ".claude/skills/*/SKILL.md",
+    "knowledge/*/docs/**",
+    "knowledge/*/examples/**",
+  ]
+
+# Server code and its config are not pages; don't serve them as files.
+[[redirects]]
+  from = "/netlify/*"
+  to = "/404.html"
+  status = 404
+  force = true
