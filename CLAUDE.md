@@ -21,21 +21,21 @@ fine-grained personal access token if a GitHub token is ever needed.
 
 The project has a team of expert subagents in `.claude/agents/`, each loaded with its skills from
 `.claude/skills/` through its `skills:` field. Roles, jobs and the skills table are in
-`docs/expert-roster.md`.
+`docs/expert-roster.md`; names, models and personalities in `docs/agent-brains.md`.
 
-| Agent | Job |
-|-------|-----|
-| `orchestrator` | Runs the team: plans, runs experts, routes handoffs, commits to `main` after QA |
-| `meta-agent` | Builds and improves the agents and skills |
-| `software-architect` | App structure, data model, saved data |
-| `maps-places-integration` | Google Maps, Places, Photon, Nominatim, list import |
-| `mobile-pwa` | Phones, home-screen install, offline |
-| `security` | Key safety, escaping, headers, privacy |
-| `ui-designer-apple-liquid-glass` (**Sable**) | Liquid Glass visual design |
-| `ux-designer-apple-hig` (**Wren**) | Flows, layout, wording (Apple HIG) |
-| `travel-planner-italy` | How travelers plan Italy trips |
-| `qa-engineer` | Browser tests; nothing ships without a pass |
-| `netlify-engineer` | Deploys, headers, rollbacks, live-site checks |
+| Agent | Name · model | Job |
+|-------|------|-----|
+| `orchestrator` | Giulia · opus | Runs the team: plans, runs experts, routes handoffs, commits to `main` after QA |
+| `meta-agent` | Ada · sonnet | Builds and improves the agents and skills |
+| `software-architect` | Vittorio · opus | App structure, data model, saved data |
+| `maps-places-integration` | Marco · sonnet | Google Maps, Places, Photon, Nominatim, list import |
+| `mobile-pwa` | Nico · sonnet | Phones, home-screen install, offline |
+| `security` | Bruno · opus | Key safety, escaping, headers, privacy |
+| `ui-designer-apple-liquid-glass` | Sable · sonnet | Liquid Glass visual design |
+| `ux-designer-apple-hig` | Wren · sonnet | Flows, layout, wording (Apple HIG) |
+| `travel-planner-italy` | Chiara · sonnet | How travelers plan Italy trips |
+| `qa-engineer` | Tess · sonnet | Browser tests; nothing ships without a pass |
+| `netlify-engineer` | Dario · haiku | Deploys, headers, rollbacks, live-site checks |
 
 ### How the team works
 

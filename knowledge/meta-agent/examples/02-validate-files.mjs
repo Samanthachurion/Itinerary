@@ -36,6 +36,14 @@ function checkAgent(file, { team }) {
 
 checkAgent(path.join(ROOT, "knowledge/meta-agent/examples/01-agent-file/accessibility-auditor.md"), { team: false });
 for (const f of readdirSync(path.join(ROOT, ".claude/agents"))) checkAgent(path.join(ROOT, ".claude/agents", f), { team: true });
+// Brains: every team agent sets a valid model, and docs/agent-brains.md lists the same name and model.
+const brains = readFileSync(path.join(ROOT, "docs/agent-brains.md"), "utf8");
+for (const f of readdirSync(path.join(ROOT, ".claude/agents"))) {
+  const file = path.join(ROOT, ".claude/agents", f), d = frontmatter(file), text = readFileSync(file, "utf8");
+  ok(["opus", "sonnet", "haiku"].includes(d.model), `${f}: model is opus, sonnet or haiku (${d.model})`);
+  const name = (text.match(/Your name is \*\*(\w+)\*\*/) || [])[1];
+  ok(!!name && brains.includes(`| \`${d.name}\` | **${name}** | \`${d.model}\` |`), `${f}: name ${name} and model match docs/agent-brains.md`);
+}
 for (const s of readdirSync(skillsDir)) {
   const d = frontmatter(path.join(skillsDir, s, "SKILL.md"));
   ok(d && d.name === s && d.description, `skill ${s}: name matches folder and has a description`);

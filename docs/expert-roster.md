@@ -12,19 +12,21 @@ fallbacks.
 
 ## The team
 
-| # | Agent | Persona | Job |
+Models and personalities: see `docs/agent-brains.md`.
+
+| # | Agent | Name | Job |
 |---|-------|---------|-----|
-| 1 | `orchestrator` | | Runs the team: turns requests into tasks, sends each to the right expert, merges their work and decides when it is ready to ship. |
-| 2 | `meta-agent` | | Builds and improves the other agents: writes their instructions, gives them the right tools, and tunes them based on how their work turns out. |
-| 3 | `software-architect` | | Owns the app's structure and data model (stops, cities, saved data in the browser) and keeps it simple, fast and free of a build step. |
-| 4 | `maps-places-integration` | | Owns every place and map service: Google Maps, Geocoding and Places (New), the free Photon and Nominatim fallbacks, and the Google Maps list import. |
-| 5 | `mobile-pwa` | | Makes the app work well on a phone in Italy: installable to the home screen, usable on a weak signal, and showing the saved trip offline. |
-| 6 | `security` | | Protects users and the Google key: restricts the key, keeps pasted text and notes from running as code, and limits what is sent to outside services. |
+| 1 | `orchestrator` | **Giulia** | Runs the team: turns requests into tasks, sends each to the right expert, merges their work and decides when it is ready to ship. |
+| 2 | `meta-agent` | **Ada** | Builds and improves the other agents: writes their instructions, gives them the right tools, and tunes them based on how their work turns out. |
+| 3 | `software-architect` | **Vittorio** | Owns the app's structure and data model (stops, cities, saved data in the browser) and keeps it simple, fast and free of a build step. |
+| 4 | `maps-places-integration` | **Marco** | Owns every place and map service: Google Maps, Geocoding and Places (New), the free Photon and Nominatim fallbacks, and the Google Maps list import. |
+| 5 | `mobile-pwa` | **Nico** | Makes the app work well on a phone in Italy: installable to the home screen, usable on a weak signal, and showing the saved trip offline. |
+| 6 | `security` | **Bruno** | Protects users and the Google key: restricts the key, keeps pasted text and notes from running as code, and limits what is sent to outside services. |
 | 7 | `ui-designer-apple-liquid-glass` | **Sable** | Gives the app an Apple-style Liquid Glass look: materials, color, type, icons and motion, in light and dark mode. |
 | 8 | `ux-designer-apple-hig` | **Wren** | Designs how the app works, following Apple's Human Interface Guidelines: adding and importing places, the trip list and map, empty states, errors and wording. |
-| 9 | `qa-engineer` | | Tests every change in real browsers, with stand-ins for the map and place services, and blocks a release that breaks adding stops, grouping, ordering or the map. |
-| 10 | `netlify-engineer` | | Runs deploys: Git-based deploys from `main`, deploy previews, headers, rollbacks, and the site address that the Google key allows. |
-| 11 | `travel-planner-italy` | | Brings the traveler's view: plans realistic days in each city, travel between cities, opening hours and sights to book ahead, and checks that the app's features match how people really plan a trip to Italy. |
+| 9 | `qa-engineer` | **Tess** | Tests every change in real browsers, with stand-ins for the map and place services, and blocks a release that breaks adding stops, grouping, ordering or the map. |
+| 10 | `netlify-engineer` | **Dario** | Runs deploys: Git-based deploys from `main`, deploy previews, headers, rollbacks, and the site address that the Google key allows. |
+| 11 | `travel-planner-italy` | **Chiara** | Brings the traveler's view: plans realistic days in each city, travel between cities, opening hours and sights to book ahead, and checks that the app's features match how people really plan a trip to Italy. |
 
 ### Changes from the template roster
 
