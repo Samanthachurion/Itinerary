@@ -1,0 +1,58 @@
+# Italy Itinerary
+
+A trip planner for Italy at https://itineraryit.netlify.app. You add places, and the app finds them
+on a Google map, groups them by city and orders each city's stops so each next stop is the closest
+one left. It also suggests places as you type and imports a pasted Google Maps list.
+
+- Plain HTML, CSS and JavaScript (`index.html`, `style.css`, `app.js`, `config.js`). No framework,
+  no build step, no npm packages in the app.
+- Google Maps JavaScript API, Geocoding and Places (New) when a key is set; the free Photon and
+  Nominatim searches otherwise.
+- Stops are saved in the browser (`localStorage`).
+- Run locally: `python3 -m http.server 8000` in the repo root, then open http://localhost:8000.
+
+## Decisions
+
+Follow `docs/decisions.md`. In short: no server proxy for Google Maps lists (import by paste, link
+out to Google Maps); approved changes go straight to `main`; stay on Netlify's Free plan; use a
+fine-grained personal access token if a GitHub token is ever needed.
+
+## The expert team
+
+The project has a team of expert subagents in `.claude/agents/`, each loaded with its skills from
+`.claude/skills/` through its `skills:` field. Roles, jobs and the skills table are in
+`docs/expert-roster.md`.
+
+| Agent | Job |
+|-------|-----|
+| `orchestrator` | Runs the team: plans, runs experts, routes handoffs, commits to `main` after QA |
+| `meta-agent` | Builds and improves the agents and skills |
+| `software-architect` | App structure, data model, saved data |
+| `maps-places-integration` | Google Maps, Places, Photon, Nominatim, list import |
+| `mobile-pwa` | Phones, home-screen install, offline |
+| `security` | Key safety, escaping, headers, privacy |
+| `ui-designer-apple-liquid-glass` (**Sable**) | Liquid Glass visual design |
+| `ux-designer-apple-hig` (**Wren**) | Flows, layout, wording (Apple HIG) |
+| `travel-planner-italy` | How travelers plan Italy trips |
+| `qa-engineer` | Browser tests; nothing ships without a pass |
+| `netlify-engineer` | Deploys, headers, rollbacks, live-site checks |
+
+### How the team works
+
+- **The orchestrator runs the team.** For a multi-step request, use the `orchestrator` agent, or start
+  a session as it with `claude --agent orchestrator`. It splits the work and briefs each expert.
+- **The orchestrator runs experts in parallel.** It starts every task that doesn't depend on another
+  at the same time, one Agent call per expert in a single message, and waits only where one task
+  needs another's result (design before building, building before QA).
+- **Agents hand work to each other through the orchestrator.** Experts don't have the Agent tool, so
+  they can't start each other. Each expert ends its report with a **Handoffs** section saying who
+  needs to do what next; the orchestrator reads it and briefs that expert with the context it needs.
+- Experts don't commit. After `qa-engineer` passes a change, the orchestrator commits and pushes to `main`.
+- To add or change an agent or skill, use `meta-agent`, and keep `docs/expert-roster.md` in step.
+
+## Working rules
+
+- Escape every value put into the page with `innerHTML` using `esc()`.
+- Never commit secrets or an unrestricted Google key.
+- Small, clear commits. Undo with revert commits; never force-push `main`.
+- Update `README.md` when a user-facing feature changes, and `docs/decisions.md` when a decision is made.

@@ -66,3 +66,36 @@ fallbacks.
 | Git and releases | Small clear commits, undoing changes with new commits instead of rewriting history, pushing to `main` | `orchestrator`, `netlify-engineer`, `software-architect` |
 | Code review | Checking changes for bugs, security problems and needless complexity before they ship | `software-architect`, `security`, `qa-engineer`, `meta-agent` |
 | Clear writing | README, in-app help and messages in plain language | `ux-designer-apple-hig`, `orchestrator`, `meta-agent` |
+
+## Where the team lives
+
+Each agent above is a Claude Code project subagent in `.claude/agents/<agent>.md`, and each skill
+is a project skill in `.claude/skills/<skill>/SKILL.md`. Each agent's `skills:` list matches its
+rows in the table above. Skill folder names:
+
+| Skill | Folder |
+|-------|--------|
+| Team planning and task routing | `team-planning-and-routing` |
+| Agent design and evaluation | `agent-design-and-evaluation` |
+| Plain HTML, CSS and JavaScript (no build) | `vanilla-web-development` |
+| App structure and browser storage | `app-structure-and-storage` |
+| Google Maps Platform | `google-maps-platform` |
+| Free place searches | `free-place-searches` |
+| Map maths and stop ordering | `map-maths-and-stop-ordering` |
+| Italian places and addresses | `italian-places-and-addresses` |
+| Italy trip planning | `italy-trip-planning` |
+| Getting around Italy | `getting-around-italy` |
+| Sights, hours and bookings | `sights-hours-and-bookings` |
+| Reading pasted text safely | `parsing-pasted-text` |
+| Web security | `web-security` |
+| Installable and offline web apps | `installable-offline-web-apps` |
+| Mobile layout and touch | `mobile-layout-and-touch` |
+| Apple Human Interface Guidelines | `apple-human-interface-guidelines` |
+| Liquid Glass visual design | `liquid-glass-visual-design` |
+| Accessibility | `accessibility` |
+| Browser testing | `browser-testing` |
+| Performance and cost | `performance-and-cost` |
+| Netlify hosting | `netlify-hosting` |
+| Git and releases | `git-and-releases` |
+| Code review | `reviewing-changes` (named so it doesn't clash with Claude Code's built-in `/code-review`) |
+| Clear writing | `clear-writing` |
