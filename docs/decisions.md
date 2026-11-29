@@ -53,4 +53,15 @@ applies to this app.
 - **Decision:** The interface is available in Spanish and English with a switch. It starts in the
   device's language (Spanish if the phone is in Spanish, otherwise English) and remembers the user's choice.
 
+## 2026-11-29: Split app.js into i18n.js and store.js before adding Spanish
+
+- **Decision:** The words the app shows live in `i18n.js` and are read with `t(key)`. Everything saved
+  in the browser goes through `Store` in `store.js`; nothing else touches `localStorage`. `index.html`
+  loads `config.js`, `i18n.js`, `store.js`, `app.js` as plain `<script>` tags (no modules, no build step).
+  The split itself changed no behaviour, storage format or keys. The one fix: saved data that isn't a
+  list now loads as an empty trip instead of breaking the page, and the saved text is not deleted.
+- **Why:** Proposed by `software-architect` and approved by the user. Spanish needs one place for all
+  the text, and checking saved stops and versioned migrations need one place for saved data.
+- **Next:** Text in `index.html` still needs to move into `i18n.js` when the language switch is built.
+
 See `docs/personalization.md` for all of the user's preferences.
