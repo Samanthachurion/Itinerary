@@ -67,6 +67,67 @@ const STRINGS = {
     authError_provider_disabled: "This sign-in option isn't turned on yet.",
     authError_offline: "Couldn't reach the sign-in service. Check your internet connection.",
     authError_other: "Something went wrong. Please try again.",
+
+    // Links in the header of every page
+    navTrip: "Trip",
+    navHowItWorks: "How it works",
+    navResources: "Resources",
+    navGuide: "Setup guide",
+    navAgents: "Agents",
+
+    // Agent Console (agents.html, console.js). Only for super_admin; the server checks every request.
+    consoleTitle: "Agents",
+    consoleIntro: "Chat with the team that builds this app. Changes they suggest are saved to GitHub only when you approve them.",
+    consoleLoading: "Loading the team…",
+    consoleNotSetUpTitle: "Sign-in isn't set up yet",
+    consoleNotSetUp: "The Agent Console needs sign-in with an admin account. The setup guide shows how to turn it on.",
+    consoleOpenGuide: "Open the setup guide",
+    consoleSignedOutTitle: "Sign in to use the Agent Console",
+    consoleSignedOut: "Only an admin can chat with the agents.",
+    consoleSignIn: "Sign in",
+    consoleNotAdminTitle: "Only an admin can use the Agent Console",
+    consoleNotAdmin: ({ email }) => `You're signed in as ${email}. Ask the site owner to give your account admin access.`,
+    consoleOfflineTitle: "Couldn't reach the Agent Console",
+    consoleOffline: "Check your internet connection, then try again.",
+    consoleTryAgain: "Try again",
+    consoleServerSetup: ({ names }) => `Chat is off until these are set in Netlify's environment variables: ${names}. The setup guide shows how.`,
+    consoleTeam: "The team",
+    consoleChatWith: ({ name }) => `Chat with ${name}`,
+    consoleKnowledge: ({ docs, examples }) => `Knowledge: ${docs} note${docs === 1 ? "" : "s"}, ${examples} example${examples === 1 ? "" : "s"}`,
+    consoleSkills: ({ n }) => `${n} skill${n === 1 ? "" : "s"}`,
+    consoleSource: "source",
+    consoleBack: "Team",
+    consoleNewChat: "New chat",
+    consoleEmptyChat: ({ name }) => `Ask ${name} something. They answer with their own instructions and knowledge. If they suggest changes, you'll see them here first; nothing is saved until you approve.`,
+    consoleMessageLabel: ({ name }) => `Message ${name}`,
+    consolePlaceholder: "Ask a question or describe a change",
+    consoleSend: "Send",
+    consoleThinking: ({ name }) => `${name} is thinking… This can take up to a minute.`,
+    consoleYou: "You",
+    consoleReadFiles: ({ files }) => `Read: ${files}`,
+    consoleNoteTime: "Ran out of time for this message. Ask again, more specifically, to continue.",
+    consoleNoteLength: "The answer was cut short. Ask for a shorter answer or a smaller change.",
+    consoleNoteRefusal: "The agent declined to answer that.",
+    consoleSendFailed: "Your message wasn't sent.",
+    consoleProposalTitle: "Proposed changes",
+    consoleCommitMessage: "Commit message",
+    consoleFileNew: "New",
+    consoleFileChanged: "Changed",
+    consoleFileDeleted: "Deleted",
+    consoleLines: ({ add, del }) => `+${add} −${del}`,
+    consoleSensitiveWarning: "These files control hosting, sign-in or server code. Read every line before you approve.",
+    consoleSensitiveFile: "Sensitive file",
+    consoleConfirmSensitive: "I've read the changes to the sensitive files",
+    consoleApprove: "Approve and commit",
+    consoleDiscard: "Discard",
+    consoleDiscarded: "Discarded. Nothing was committed.",
+    consoleCommitting: "Committing to GitHub…",
+    consoleCommitted: "Committed to main. Netlify will redeploy the site in a minute or two.",
+    consoleViewCommit: "View the commit on GitHub",
+    consoleCommitFailed: "Not committed.",
+    consoleExpires: "You can approve this for 30 minutes.",
+    consoleDiffTooBig: "This file is too large to compare line by line; the whole new version is shown.",
+    consoleUnchangedLines: ({ n }) => `${n} unchanged line${n === 1 ? "" : "s"}`,
   },
 };
 
@@ -78,4 +139,18 @@ function t(key, values = {}) {
   const s = STRINGS[LANG]?.[key] ?? STRINGS.en[key];
   if (s === undefined) return key;
   return typeof s === "function" ? s(values) : s;
+}
+
+// Fixed labels in the HTML carry data-i18n="key" (and data-i18n-attr="aria-label" for attributes),
+// so they come from this table too. The English in the HTML is only a fallback.
+function applyText(root = document) {
+  root.querySelectorAll("[data-i18n]").forEach((el) => {
+    const key = el.dataset.i18n, text = t(key);
+    if (text === key) return;
+    if (el.dataset.i18nAttr) el.setAttribute(el.dataset.i18nAttr, text); else el.textContent = text;
+  });
+}
+if (typeof document !== "undefined") {
+  if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", () => applyText());
+  else applyText();
 }

@@ -1,0 +1,69 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <title>How it works · Italy Itinerary</title>
+  <link rel="stylesheet" href="style.css" />
+  <link rel="stylesheet" href="pages.css" />
+</head>
+<body class="page">
+  <header class="top glassBar">
+    <a class="home" href="./"><div class="flag" aria-hidden="true"><span></span><span></span><span></span></div><h1>My Italy Itinerary</h1></a>
+    <nav class="topNav" aria-label="Pages">
+      <a href="./" data-i18n="navTrip">Trip</a>
+      <a href="how-it-works.html" aria-current="page" data-i18n="navHowItWorks">How it works</a>
+      <a href="resources.html" data-i18n="navResources">Resources</a>
+      <a href="agents.html" data-admin-only hidden data-i18n="navAgents">Agents</a>
+    </nav>
+  </header>
+  <main class="prose">
+    <h1>How it works</h1>
+    <p class="lead">Add the places you want to see. The app finds them, groups them by city and puts each city's stops in an easy walking order.</p>
+
+    <h2>Plan your trip</h2>
+    <ol>
+      <li>In <strong>Add a stop</strong>, start typing a place name and pick a suggestion. The address fills in for you.</li>
+      <li>Click <strong>Add to itinerary</strong>. The stop appears under its city in <strong>Your trip</strong>.</li>
+      <li>Inside each city, the next stop is always the closest one left, so you don't walk back and forth.</li>
+      <li>Click <strong>Open in Google Maps</strong> next to a city for walking directions for that day.</li>
+    </ol>
+
+    <h2>Bring in a Google Maps list</h2>
+    <p>Open your saved list in Google Maps, scroll to the bottom, copy the whole list and paste it into <strong>Import a Google Maps list</strong>. Each place is found and added with the notes you wrote. Places already in your trip are skipped. Google doesn't let other sites read saved lists, so copy and paste is the way in.</p>
+
+    <h2>The map</h2>
+    <p>With a <strong>Google Maps key</strong>, your stops show on a Google map and place suggestions come from Google. Without one, addresses are still found with free OpenStreetMap searches (Photon and Nominatim) and listed, but the map is hidden.</p>
+
+    <h2>Where your trip is saved</h2>
+    <p>Your stops are saved in this browser on this device. Nothing is sent to a server. Signing in is optional; it doesn't copy your trip anywhere yet.</p>
+
+    <h2>Who builds the app</h2>
+    <p>A team of AI agents builds and looks after this app, each with one job, a name, a personality and its own knowledge notes taken from official documentation. Giulia, the orchestrator, plans the work and hands it to the expert who owns it: for example Marco for maps and places, Wren for flows and wording, Sable for the look, Bruno for security, and Tess, who tests every change in a real browser before it ships.</p>
+
+    <h2>The Agent Console (admins only)</h2>
+    <p>The <strong>Agents</strong> page lets the site owner chat with any agent from the browser.</p>
+    <ol>
+      <li>You pick an agent and ask a question or describe a change.</li>
+      <li>The agent answers with its own instructions, its own knowledge folder and the model named in its file. It can read the current files on GitHub.</li>
+      <li>If it suggests changes, you see them as a diff: removed lines in red with a minus sign, added lines in green with a plus sign.</li>
+      <li>Nothing changes until you click <strong>Approve and commit</strong>. Then the change is committed to the <code>main</code> branch on GitHub, and Netlify redeploys the site in a minute or two.</li>
+    </ol>
+    <div class="callout">
+      <p><strong>How it stays safe.</strong> Only an account with the <code>super_admin</code> role can use the console, and the server checks that on every request, not just the page. The Claude API key and the GitHub token live only in Netlify's settings, never in the page. A proposal is sealed when it's made, so what you approve is exactly what you reviewed. Some files (such as <code>.env</code>, <code>.git</code>, workflows and <code>vendor/</code>) can never be changed from the console, and hosting, sign-in and server files need an extra confirmation.</p>
+    </div>
+
+    <h2>What goes to outside services</h2>
+    <ul>
+      <li><strong>Google Maps</strong> or <strong>OpenStreetMap</strong> (Photon, Nominatim): the place names and addresses you search for.</li>
+      <li><strong>Supabase</strong>: your email and password, only if you sign in.</li>
+      <li><strong>Claude API</strong> and <strong>GitHub</strong>: only from the Agent Console, only for admins, through Netlify Functions.</li>
+    </ul>
+    <p>Setting it up yourself? Follow the <a href="guide/">setup guide</a>. Every link the project relies on is on <a href="resources.html">Resources</a>.</p>
+  </main>
+  <footer class="foot">
+    <p><a href="./" data-i18n="navTrip">Trip</a> · <a href="how-it-works.html" data-i18n="navHowItWorks">How it works</a> · <a href="resources.html" data-i18n="navResources">Resources</a> · <a href="guide/" data-i18n="navGuide">Setup guide</a> · <a href="https://github.com/Samanthachurion/Itinerary">GitHub</a></p>
+  </footer>
+  <script src="i18n.js"></script>
+</body>
+</html>

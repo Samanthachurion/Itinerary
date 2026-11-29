@@ -1,0 +1,130 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <title>Resources · Italy Itinerary</title>
+  <link rel="stylesheet" href="style.css" />
+  <link rel="stylesheet" href="pages.css" />
+</head>
+<body class="page">
+  <header class="top glassBar">
+    <a class="home" href="./"><div class="flag" aria-hidden="true"><span></span><span></span><span></span></div><h1>My Italy Itinerary</h1></a>
+    <nav class="topNav" aria-label="Pages">
+      <a href="./" data-i18n="navTrip">Trip</a>
+      <a href="how-it-works.html" data-i18n="navHowItWorks">How it works</a>
+      <a href="resources.html" aria-current="page" data-i18n="navResources">Resources</a>
+      <a href="agents.html" data-admin-only hidden data-i18n="navAgents">Agents</a>
+    </nav>
+  </header>
+  <main class="prose">
+    <h1>Resources</h1>
+    <p class="lead">Every link the project relies on: the code, the services it uses and the official documentation behind each part.</p>
+    <h2>This project</h2>
+      <ul class="linkList">
+        <li><a href="https://github.com/Samanthachurion/Itinerary">Italy Itinerary on GitHub</a><span>The code, the agents and their knowledge, and the history of every change.</span></li>
+        <li><a href="https://itineraryit.netlify.app">The live app</a><span>itineraryit.netlify.app, deployed by Netlify from the main branch.</span></li>
+        <li><a href="guide/">Setup guide</a><span>Step by step: deploy, sign-in, keys, tokens and the Agent Console.</span></li>
+        <li><a href="https://mcp-api.netlify.app/">MCP API</a><span>mcp-api.netlify.app</span></li>
+      </ul>
+    <h2>Maps and places</h2>
+      <ul class="linkList">
+        <li><a href="https://developers.google.com/maps/documentation/javascript/load-maps-js-api">Maps JavaScript API: loading the map</a><span>Google Maps Platform</span></li>
+        <li><a href="https://developers.google.com/maps/documentation/javascript/geocoding">Geocoding service</a><span>Turning an address into a point on the map</span></li>
+        <li><a href="https://developers.google.com/maps/documentation/javascript/place-autocomplete-data">Place Autocomplete (Places API, New)</a><span>Suggestions while you type a place name</span></li>
+        <li><a href="https://developers.google.com/maps/documentation/javascript/place-search">Text Search (Places API, New)</a><span>Finding each place in an imported list</span></li>
+        <li><a href="https://developers.google.com/maps/documentation/javascript/policies">Google Maps Platform policies</a><span>What may be shown and stored</span></li>
+        <li><a href="https://developers.google.com/maps/api-security-best-practices">API key security best practices</a><span>Restricting the Google Maps key</span></li>
+        <li><a href="https://console.cloud.google.com/google/maps-apis">Google Cloud Console: Maps APIs</a><span>Where the Google Maps key is made</span></li>
+        <li><a href="https://photon.komoot.io/api/">Photon API</a><span>Free place suggestions from OpenStreetMap data</span></li>
+        <li><a href="https://github.com/komoot/photon">Photon on GitHub</a><span>Photon's code and documentation</span></li>
+        <li><a href="https://nominatim.org/release-docs/latest/api/Search/">Nominatim search API</a><span>Free address search from OpenStreetMap</span></li>
+        <li><a href="https://operations.osmfoundation.org/policies/nominatim/">Nominatim usage policy</a><span>The rules for using the free search</span></li>
+      </ul>
+    <h2>Sign-in (Supabase)</h2>
+      <ul class="linkList">
+        <li><a href="https://supabase.com/docs/guides/getting-started/api-keys">API keys</a><span>Publishable and secret keys</span></li>
+        <li><a href="https://supabase.com/docs/guides/auth/passwords">Password sign-in</a><span>Sign up, sign in and password reset</span></li>
+        <li><a href="https://supabase.com/docs/guides/auth/social-login/auth-google">Sign in with Google</a><span>Continue with Google</span></li>
+        <li><a href="https://supabase.com/docs/guides/auth/sessions">Sessions</a><span>How sign-in sessions work</span></li>
+        <li><a href="https://supabase.com/docs/guides/auth/redirect-urls">Redirect URLs</a><span>Where sign-in links send you back</span></li>
+        <li><a href="https://supabase.com/docs/guides/database/postgres/row-level-security">Row Level Security</a><span>Who can read and change which rows</span></li>
+        <li><a href="https://supabase.com/docs/guides/auth/managing-user-data">User profiles</a><span>The profiles table and roles</span></li>
+        <li><a href="https://supabase.com/docs/guides/auth/debugging/error-codes">Auth error codes</a><span>What each sign-in error means</span></li>
+        <li><a href="https://supabase.com/docs/reference/javascript/initializing">supabase-js: creating a client</a><span>The sign-in library the app uses</span></li>
+      </ul>
+    <h2>Hosting (Netlify)</h2>
+      <ul class="linkList">
+        <li><a href="https://docs.netlify.com/build/functions/get-started/">Netlify Functions: get started</a><span>The server code behind the Agent Console</span></li>
+        <li><a href="https://docs.netlify.com/build/functions/configuration/">Netlify Functions: configuration and limits</a><span>Included files and the 60-second limit</span></li>
+        <li><a href="https://docs.netlify.com/build/environment-variables/overview/">Environment variables</a><span>Where the keys and tokens are kept</span></li>
+        <li><a href="https://docs.netlify.com/manage/routing/headers/">Custom headers</a><span>Security headers for the site</span></li>
+        <li><a href="https://docs.netlify.com/deploy/manage-deploys/manage-deploys-overview/">Deploys and rollbacks</a><span>How each commit to main is deployed</span></li>
+        <li><a href="https://docs.netlify.com/build/data-and-storage/netlify-blobs/">Netlify Blobs</a><span>Storage for functions (not used yet)</span></li>
+        <li><a href="https://www.netlify.com/pricing/">Netlify pricing and the Free plan</a><span>300 credits a month; every project pauses at the limit</span></li>
+      </ul>
+    <h2>Agent Console (Claude API and GitHub)</h2>
+      <ul class="linkList">
+        <li><a href="https://platform.claude.com/docs/en/models/overview">Claude models overview</a><span>The model IDs each agent uses</span></li>
+        <li><a href="https://platform.claude.com/docs/en/api/messages">Messages API</a><span>How each chat message is sent</span></li>
+        <li><a href="https://platform.claude.com/docs/en/agents-and-tools/tool-use/implement-tool-use">Tool use</a><span>How agents read files and propose changes</span></li>
+        <li><a href="https://platform.claude.com/docs/en/agents-and-tools/tool-use/strict-tool-use">Strict tool use</a><span>Proposals that always match the expected shape</span></li>
+        <li><a href="https://platform.claude.com/docs/en/build-with-claude/structured-outputs">Structured outputs</a><span>JSON schema rules and limits</span></li>
+        <li><a href="https://platform.claude.com/docs/en/build-with-claude/effort">Effort</a><span>Trading depth for speed to fit the time limit</span></li>
+        <li><a href="https://platform.claude.com/docs/en/build-with-claude/prompt-caching">Prompt caching</a><span>Cheaper follow-up messages to the same agent</span></li>
+        <li><a href="https://platform.claude.com/docs/en/api/versioning">API versions</a><span>The anthropic-version header</span></li>
+        <li><a href="https://docs.github.com/en/authentication/keeping-your-account-and-data-secure/managing-your-personal-access-tokens">GitHub fine-grained personal access tokens</a><span>The token the console commits with</span></li>
+        <li><a href="https://docs.github.com/rest/repos/contents">GitHub REST: repository contents</a><span>Reading files</span></li>
+        <li><a href="https://docs.github.com/rest/git">GitHub REST: Git database (trees, commits, refs)</a><span>Committing several files at once</span></li>
+      </ul>
+    <h2>The agent team (Claude Code)</h2>
+      <ul class="linkList">
+        <li><a href="https://code.claude.com/docs/en/sub-agents">Subagents</a><span>How the expert agents are defined and run</span></li>
+        <li><a href="https://code.claude.com/docs/en/skills">Skills</a><span>The skills each agent preloads</span></li>
+      </ul>
+    <h2>Design and accessibility</h2>
+      <ul class="linkList">
+        <li><a href="https://developer.apple.com/design/human-interface-guidelines/writing">Apple Human Interface Guidelines: writing</a><span>Plain, helpful wording</span></li>
+        <li><a href="https://developer.apple.com/design/human-interface-guidelines/materials">HIG: materials</a><span>Glass and translucency</span></li>
+        <li><a href="https://developer.apple.com/design/human-interface-guidelines/color">HIG: color</a><span></span></li>
+        <li><a href="https://developer.apple.com/design/human-interface-guidelines/typography">HIG: typography</a><span></span></li>
+        <li><a href="https://developer.apple.com/design/human-interface-guidelines/lists-and-tables">HIG: lists and tables</a><span></span></li>
+        <li><a href="https://developer.apple.com/design/human-interface-guidelines/text-fields">HIG: text fields</a><span></span></li>
+        <li><a href="https://developer.apple.com/design/human-interface-guidelines/alerts">HIG: alerts</a><span></span></li>
+        <li><a href="https://developer.apple.com/design/human-interface-guidelines/accessibility">HIG: accessibility</a><span></span></li>
+        <li><a href="https://www.w3.org/TR/WCAG22/">WCAG 2.2</a><span>The accessibility standard the app is checked against</span></li>
+        <li><a href="https://developer.mozilla.org/en-US/docs/Web/CSS/backdrop-filter">MDN: backdrop-filter</a><span>The blur behind glass surfaces</span></li>
+        <li><a href="https://developer.mozilla.org/en-US/docs/Web/CSS/@media/prefers-reduced-transparency">MDN: prefers-reduced-transparency</a><span>Solid surfaces when asked</span></li>
+      </ul>
+    <h2>Phones and offline</h2>
+      <ul class="linkList">
+        <li><a href="https://developer.mozilla.org/en-US/docs/Web/Progressive_web_apps/Guides/Making_PWAs_installable">MDN: making PWAs installable</a><span></span></li>
+        <li><a href="https://developer.mozilla.org/en-US/docs/Web/API/Service_Worker_API/Using_Service_Workers">MDN: using service workers</a><span></span></li>
+        <li><a href="https://web.dev/learn/pwa/installation">web.dev: installation</a><span></span></li>
+        <li><a href="https://developer.mozilla.org/en-US/docs/Web/API/Web_Storage_API/Using_the_Web_Storage_API">MDN: Web Storage</a><span>How your trip is saved in the browser</span></li>
+        <li><a href="https://webkit.org/blog/14403/updates-to-storage-policy/">WebKit: storage policy</a><span>When Safari may clear saved data</span></li>
+      </ul>
+    <h2>Security and testing</h2>
+      <ul class="linkList">
+        <li><a href="https://cheatsheetseries.owasp.org/cheatsheets/Cross_Site_Scripting_Prevention_Cheat_Sheet.html">OWASP: Cross-Site Scripting prevention</a><span>Why every value is escaped</span></li>
+        <li><a href="https://cheatsheetseries.owasp.org/cheatsheets/Content_Security_Policy_Cheat_Sheet.html">OWASP: Content Security Policy</a><span></span></li>
+        <li><a href="https://playwright.dev/docs/network">Playwright: network mocking</a><span>Stand-ins for outside services in tests</span></li>
+        <li><a href="https://playwright.dev/docs/emulation">Playwright: emulation</a><span>Phone sizes, dark mode and more</span></li>
+        <li><a href="https://playwright.dev/docs/api/class-page">Playwright: Page API</a><span></span></li>
+      </ul>
+    <h2>Planning the trip</h2>
+      <ul class="linkList">
+        <li><a href="https://www.trenitalia.com/en.html">Trenitalia</a><span>Trains between cities</span></li>
+        <li><a href="https://colosseo.it/en/opening-times-and-tickets/">Colosseum tickets</a><span>Book ahead</span></li>
+        <li><a href="https://www.museivaticani.va/content/museivaticani/it.html">Vatican Museums</a><span>Book ahead; closed on most Sundays</span></li>
+        <li><a href="https://www.uffizi.it/en/tickets">Uffizi Galleries</a><span>Book ahead; closed on Mondays</span></li>
+        <li><a href="https://www.pantheonroma.com/en/visit-the-pantheon/">Pantheon</a><span></span></li>
+        <li><a href="https://www.parconazionale5terre.it/Ecinque-terre-card.php">Cinque Terre National Park</a><span>Cinque Terre Card</span></li>
+      </ul>
+  </main>
+  <footer class="foot">
+    <p><a href="./" data-i18n="navTrip">Trip</a> · <a href="how-it-works.html" data-i18n="navHowItWorks">How it works</a> · <a href="resources.html" data-i18n="navResources">Resources</a> · <a href="guide/" data-i18n="navGuide">Setup guide</a> · <a href="https://github.com/Samanthachurion/Itinerary">GitHub</a></p>
+  </footer>
+  <script src="i18n.js"></script>
+</body>
+</html>

@@ -1,0 +1,103 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <title>Agents · Italy Itinerary</title>
+  <link rel="stylesheet" href="style.css" />
+  <link rel="stylesheet" href="pages.css" />
+</head>
+<body class="page">
+  <header class="top glassBar">
+    <a class="home" href="./"><div class="flag" aria-hidden="true"><span></span><span></span><span></span></div><h1>My Italy Itinerary</h1></a>
+    <nav class="topNav" aria-label="Pages">
+      <a href="./" data-i18n="navTrip">Trip</a>
+      <a href="how-it-works.html" data-i18n="navHowItWorks">How it works</a>
+      <a href="resources.html" data-i18n="navResources">Resources</a>
+      <a href="agents.html" aria-current="page" data-i18n="navAgents">Agents</a>
+    </nav>
+    <button id="accountBtn" class="accountBtn" type="button" aria-haspopup="dialog" hidden>Sign in</button>
+  </header>
+  <!-- Optional sign-in. Shown only when Supabase is set up in config.js (see auth.js). -->
+  <dialog id="authDialog" class="sheet" aria-labelledby="authTitle">
+    <div class="sheetHead">
+      <h2 id="authTitle">Sign in</h2>
+      <form method="dialog"><button id="authClose" class="link closeBtn" aria-label="Close">Close</button></form>
+    </div>
+
+    <div data-view="signIn signUp">
+      <p class="muted">Signing in is optional. Your trip stays saved on this device either way.</p>
+      <button type="button" id="googleBtn" class="googleBtn">Continue with Google</button>
+      <p class="or"><span>or use your email</span></p>
+    </div>
+    <p data-view="forgot" class="muted">Enter the email you signed up with. We'll send you a link to choose a new password.</p>
+
+    <form id="authForm" novalidate>
+      <label data-view="signIn signUp forgot">Email
+        <input id="authEmail" type="email" autocomplete="email" inputmode="email" autocapitalize="off" spellcheck="false" />
+      </label>
+      <label data-view="signIn signUp newPassword">Password
+        <input id="authPassword" type="password" autocomplete="current-password" minlength="8" />
+      </label>
+      <button type="submit" id="authSubmit" class="wide" data-view="signIn signUp forgot newPassword">Sign in</button>
+    </form>
+    <p id="authMsg" class="msg" role="status" aria-live="polite"></p>
+
+    <div class="authLinks">
+      <button type="button" class="link" data-go="forgot" data-view="signIn">Forgot password?</button>
+      <button type="button" class="link" data-go="signUp" data-view="signIn">Create an account</button>
+      <button type="button" class="link" data-go="signIn" data-view="signUp forgot">Back to sign in</button>
+    </div>
+
+    <div data-view="account">
+      <p class="who"><span id="authName"></span> <strong id="authWho"></strong> <span id="authBadge" class="badge" hidden>Admin</span></p>
+      <p class="muted">Your trip is saved on this device. Signing in doesn't copy it anywhere yet.</p>
+      <button type="button" id="signOutBtn" class="wide secondary">Sign out</button>
+    </div>
+  </dialog>
+
+  <main class="console" id="console" aria-labelledby="consoleTitle">
+    <div class="consoleHead">
+      <h1 id="consoleTitle" data-i18n="consoleTitle">Agents</h1>
+      <p data-i18n="consoleIntro">Chat with the team that builds this app. Changes they suggest are saved to GitHub only when you approve them.</p>
+    </div>
+
+    <!-- One of these states shows at a time (console.js). -->
+    <section id="gate" class="card gate" aria-live="polite">
+      <h2 id="gateTitle">Loading the team…</h2>
+      <p id="gateText"></p>
+      <div class="actions" id="gateActions"></div>
+    </section>
+
+    <div id="setupBanner" class="banner warn" role="status" hidden></div>
+
+    <div id="consoleBody" class="consoleBody" hidden>
+      <section class="team" aria-labelledby="teamTitle">
+        <h2 id="teamTitle" data-i18n="consoleTeam">The team</h2>
+        <div id="agentList" class="team"></div>
+      </section>
+
+      <section id="chat" class="chat" aria-labelledby="chatTitle">
+        <div class="chatHead">
+          <button type="button" id="backBtn" class="ghost backBtn">‹ <span data-i18n="consoleBack">Team</span></button>
+          <h2 id="chatTitle"></h2>
+          <span id="chatModel" class="chip"></span>
+          <button type="button" id="newChatBtn" class="ghost" data-i18n="consoleNewChat">New chat</button>
+        </div>
+        <div id="log" class="log" role="log" aria-live="polite"></div>
+        <p id="chatStatus" class="status" role="status"></p>
+        <form id="composer" class="composer">
+          <label><span id="msgLabel" class="sr"></span>
+            <textarea id="msgInput" rows="1" placeholder="Ask a question or describe a change" data-i18n="consolePlaceholder" data-i18n-attr="placeholder"></textarea>
+          </label>
+          <button type="submit" id="sendBtn" data-i18n="consoleSend">Send</button>
+        </form>
+      </section>
+    </div>
+  </main>
+  <script src="config.js"></script>
+  <script src="i18n.js"></script>
+  <script src="auth.js"></script>
+  <script src="console.js"></script>
+</body>
+</html>

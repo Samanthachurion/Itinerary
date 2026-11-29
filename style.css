@@ -118,6 +118,22 @@ textarea:focus { outline: 2px solid var(--green); border-color: transparent; }
 .suggest span { font-size: .85rem; color: var(--muted); }
 
 /* Optional sign-in (auth.js) */
+/* Links to the other pages (How it works, Resources, and Agents for admins) */
+.top { flex-wrap: wrap; }
+.top > div:not(.flag) { flex: 1 1 200px; min-width: 0; }
+.topNav { margin-left: auto; display: flex; flex-wrap: wrap; gap: 2px; align-items: center; }
+.topNav a {
+  display: inline-flex; align-items: center; min-height: 44px; padding: 0 10px; border-radius: 999px;
+  color: var(--text); text-decoration: none; font-size: .92rem; font-weight: 600;
+}
+.topNav a:hover { background: var(--soft); }
+.topNav a:focus-visible { outline: 2px solid var(--green); outline-offset: 2px; }
+.topNav a[aria-current="page"] { background: var(--soft); color: var(--green); }
+.topNav [hidden] { display: none !important; }
+.topNav + .accountBtn { margin-left: 4px; }
+@media (max-width: 600px) {
+  .topNav { order: 3; width: 100%; margin: -4px 0 -6px -10px; }
+}
 .accountBtn {
   margin-left: auto; flex: none; min-height: 44px; padding: 8px 16px; border-radius: 999px;
   background: var(--soft); color: var(--text); border: 1px solid var(--line); font-size: .95rem;

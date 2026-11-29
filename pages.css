@@ -1,0 +1,146 @@
+/* The extra pages (How it works, Resources, Setup guide) and the Agent Console.
+   Uses the color tokens from style.css. Glass only on the sticky bars; solid when the user asks for
+   more contrast or less transparency. */
+
+/* Text colors on these pages meet 4.5:1 on --card, --bg and --soft in both modes. */
+.page { --accentText: #007a3d; --dangerText: #b3202c; }
+@media (prefers-color-scheme: dark) { .page { --accentText: #4cc483; --dangerText: #ff7b84; } }
+.page .top { position: sticky; top: 0; z-index: 20; }
+.page .topNav a[aria-current="page"], .ghost, .prose a, .agentCard details a, .proposal .result a { color: var(--accentText); }
+.glassBar {
+  background: rgba(255, 255, 255, .62);
+  -webkit-backdrop-filter: blur(20px) saturate(1.8); backdrop-filter: blur(20px) saturate(1.8);
+}
+@media (prefers-color-scheme: dark) { .glassBar { background: rgba(32, 34, 38, .58); } }
+@media (prefers-contrast: more), (prefers-reduced-transparency: reduce) {
+  .glassBar { background: var(--card); -webkit-backdrop-filter: none; backdrop-filter: none; }
+}
+.top .home { color: inherit; text-decoration: none; display: flex; gap: 14px; align-items: center; }
+.top .home h1 { font-size: 1.2rem; }
+
+.prose { max-width: 760px; margin: 0 auto; padding: 20px 20px 48px; }
+.prose h1 { font-size: 1.8rem; margin: 8px 0 6px; letter-spacing: -.01em; }
+.prose h2 { font-size: 1.2rem; margin: 28px 0 8px; }
+.prose h3 { font-size: 1rem; margin: 18px 0 6px; }
+.prose p, .prose li { font-size: 1rem; }
+.prose .lead { color: var(--muted); font-size: 1.05rem; margin-top: 0; }
+.prose a { font-weight: 600; }
+.prose a:focus-visible { outline: 2px solid var(--green); outline-offset: 2px; border-radius: 3px; }
+.prose code, .mono { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-size: .88em; }
+.prose code { background: var(--soft); padding: 1px 5px; border-radius: 5px; overflow-wrap: anywhere; }
+.prose ol, .prose ul { padding-left: 22px; }
+.prose li + li { margin-top: 6px; }
+.prose .card { margin: 14px 0; }
+.prose table { width: 100%; border-collapse: collapse; font-size: .92rem; }
+.prose th, .prose td { text-align: left; padding: 8px 6px; border-bottom: 1px solid var(--line); vertical-align: top; }
+.prose td:first-child { white-space: nowrap; }
+.linkList { list-style: none; padding: 0 !important; margin: 0; }
+.linkList li { padding: 10px 0; border-top: 1px solid var(--line); margin: 0 !important; }
+.linkList li:first-child { border-top: 0; }
+.linkList span { display: block; color: var(--muted); font-size: .9rem; }
+.callout { border-left: 4px solid var(--green); background: var(--soft); padding: 12px 14px; border-radius: 8px; }
+.foot { max-width: 760px; margin: 0 auto; padding: 0 20px 32px; color: var(--muted); font-size: .9rem; }
+.foot a { color: inherit; }
+
+/* ---------- Agent Console ---------- */
+.console { max-width: 1180px; margin: 0 auto; padding: 16px; }
+.consoleHead h1 { font-size: 1.6rem; margin: 4px 0 2px; letter-spacing: -.01em; }
+.consoleHead p { margin: 0 0 14px; color: var(--muted); }
+.gate { max-width: 460px; margin: 40px auto; text-align: center; }
+.gate h2 { font-size: 1.2rem; }
+.gate p { color: var(--muted); }
+.gate .actions { display: flex; justify-content: center; gap: 8px; margin-top: 14px; flex-wrap: wrap; }
+.btnLink, .gate button {
+  display: inline-flex; align-items: center; justify-content: center; min-height: 44px; padding: 0 18px;
+  border-radius: 999px; background: var(--green); color: #fff; text-decoration: none; font-weight: 600; border: 0;
+}
+.banner { padding: 12px 14px; border-radius: 12px; border: 1px solid var(--line); background: var(--soft); margin-bottom: 14px; font-size: .95rem; }
+.banner.warn { border-color: #b8860b; }
+
+.consoleBody { display: grid; grid-template-columns: minmax(300px, 380px) 1fr; gap: 16px; align-items: start; }
+.team { display: flex; flex-direction: column; gap: 10px; }
+.team h2 { margin: 0 0 2px; font-size: 1rem; color: var(--muted); }
+.agentCard { background: var(--card); border: 1px solid var(--line); border-radius: 14px; padding: 14px; }
+.agentCard.current { border-color: var(--green); box-shadow: 0 0 0 1px var(--green) inset; }
+.agentTop { display: flex; align-items: baseline; gap: 8px; flex-wrap: wrap; }
+.agentName { font-size: 1.1rem; font-weight: 700; margin: 0; }
+.agentId { color: var(--muted); font-size: .82rem; }
+.chip {
+  display: inline-block; padding: 1px 9px; border-radius: 999px; font-size: .76rem; font-weight: 700;
+  background: var(--soft); color: var(--text); border: 1px solid var(--line); text-transform: capitalize;
+}
+.chip.opus { color: #7a2fe6; } .chip.sonnet { color: #1a5fd0; } .chip.haiku { color: #0f6f71; }
+@media (prefers-color-scheme: dark) { .chip.opus { color: #c4a7ff; } .chip.sonnet { color: #7db3ff; } .chip.haiku { color: #6fd6d8; } }
+.agentCard .personality { margin: 6px 0 4px; font-style: italic; color: var(--muted); font-size: .92rem; }
+.agentCard .job { margin: 4px 0 8px; font-size: .94rem; }
+.agentCard details { font-size: .88rem; color: var(--muted); margin: 4px 0 10px; }
+.agentCard details summary { font-weight: 600; min-height: 32px; display: flex; align-items: center; }
+.agentCard details ul { margin: 4px 0 0; padding-left: 18px; }
+.agentCard details li { margin: 3px 0; overflow-wrap: anywhere; }
+.agentCard .chatBtn { width: 100%; min-height: 44px; }
+
+.chat { background: var(--card); border: 1px solid var(--line); border-radius: 14px; display: flex; flex-direction: column;
+  height: calc(100dvh - 200px); min-height: 420px; position: sticky; top: 96px; overflow: hidden; }
+.chatHead { display: flex; align-items: center; gap: 8px; padding: 10px 12px; border-bottom: 1px solid var(--line); }
+.chatHead h2 { margin: 0; font-size: 1.05rem; flex: 1; min-width: 0; overflow-wrap: anywhere; }
+.chatHead button { min-height: 44px; }
+.backBtn { display: none; white-space: nowrap; align-items: center; gap: 2px; }
+.ghost { background: none; padding: 0 10px; }
+.log { flex: 1; overflow-y: auto; padding: 14px; display: flex; flex-direction: column; gap: 12px; }
+.log .empty { text-align: left; padding: 6px 2px; }
+.bubble { max-width: 88%; padding: 10px 13px; border-radius: 16px; white-space: pre-wrap; overflow-wrap: anywhere; font-size: .96rem; }
+.bubble.user { align-self: flex-end; background: var(--green); color: #fff; border-bottom-right-radius: 6px; }
+.bubble.agent { align-self: flex-start; background: var(--soft); border-bottom-left-radius: 6px; }
+.bubble.err { align-self: stretch; max-width: none; background: none; border: 1px solid var(--dangerText); color: var(--dangerText); }
+.meta { font-size: .8rem; color: var(--muted); margin-top: 4px; white-space: normal; }
+.status { font-size: .9rem; color: var(--muted); padding: 0 14px; min-height: 1.3em; }
+.composer { display: flex; gap: 8px; padding: 10px 12px calc(10px + env(safe-area-inset-bottom)); border-top: 1px solid var(--line); align-items: flex-end; }
+.composer label { flex: 1; margin: 0; font-weight: 400; }
+.composer textarea { margin: 0; min-height: 44px; max-height: 40vh; resize: none; font-size: 1rem; }
+.composer button { min-height: 44px; flex: none; }
+
+.proposal { align-self: stretch; border: 1px solid var(--line); border-radius: 14px; padding: 12px; background: var(--bg); }
+.proposal h3 { margin: 0 0 4px; font-size: 1rem; }
+.proposal .summary { margin: 0 0 8px; }
+.proposal .commitMsg { font-size: .88rem; color: var(--muted); margin: 0 0 10px; overflow-wrap: anywhere; }
+.file { border: 1px solid var(--line); border-radius: 10px; margin: 8px 0; overflow: hidden; background: var(--card); }
+.file > summary { display: flex; gap: 8px; align-items: center; padding: 8px 10px; min-height: 44px; flex-wrap: wrap; }
+.file .path { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-size: .86rem; overflow-wrap: anywhere; flex: 1; min-width: 0; }
+.file .counts { font-size: .8rem; color: var(--muted); }
+.tag { font-size: .72rem; font-weight: 700; padding: 1px 7px; border-radius: 999px; background: var(--soft); }
+.tag.sensitive { background: #fff1d6; color: #6b4a00; }
+@media (prefers-color-scheme: dark) { .tag.sensitive { background: #3d2f12; color: #ffd27a; } }
+.diff { margin: 0; overflow-x: auto; font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-size: .8rem; line-height: 1.45; border-top: 1px solid var(--line); max-height: 420px; }
+.diff div { white-space: pre; padding: 0 10px; min-width: max-content; }
+.diff .add { background: rgba(0, 146, 70, .14); }
+.diff .del { background: rgba(206, 43, 55, .13); }
+.diff .gap { color: var(--muted); background: var(--soft); font-style: italic; }
+.diff .add::before { content: "+ "; } .diff .del::before { content: "− "; } .diff .same::before { content: "  "; }
+.warnBox { border: 1px solid #b8860b; background: #fff8e6; color: #4d3800; border-radius: 10px; padding: 10px 12px; font-size: .9rem; margin: 10px 0; }
+@media (prefers-color-scheme: dark) { .warnBox { background: #2b2412; color: #ffe3a3; } }
+.warnBox label { display: flex; gap: 8px; align-items: center; margin: 8px 0 0; font-weight: 600; min-height: 44px; }
+.warnBox input { width: 22px; height: 22px; margin: 0; flex: none; }
+.proposalActions { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 10px; }
+.proposalActions button { min-height: 44px; }
+.proposalActions .secondary { background: var(--soft); color: var(--text); border: 1px solid var(--line); }
+.proposal .result { margin: 8px 0 0; font-size: .92rem; }
+.proposal .result a { font-weight: 600; }
+.proposal .result.ok { color: var(--accentText); } .proposal .result.err { color: var(--dangerText); }
+.proposal.done .proposalActions, .proposal.done .warnBox label { display: none; }
+
+@media (max-width: 860px) {
+  .consoleBody { grid-template-columns: 1fr; }
+  .consoleBody.chatting .team { display: none; }
+  .consoleBody:not(.chatting) .chat { display: none; }
+  .chat { position: static; height: auto; min-height: calc(100dvh - 170px); border-radius: 12px; }
+  .backBtn { display: inline-flex; }
+  .bubble { max-width: 94%; }
+  .diff div { white-space: pre-wrap; overflow-wrap: anywhere; min-width: 0; }
+}
+.console [hidden], .page [hidden] { display: none !important; }
+.sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+.prose pre { white-space: pre-wrap; overflow-wrap: anywhere; padding: 10px 12px; }
+@media (max-width: 600px) {
+  .prose td:first-child { white-space: normal; }
+  .prose td code { overflow-wrap: anywhere; word-break: break-word; }
+}

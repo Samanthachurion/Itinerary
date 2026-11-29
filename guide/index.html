@@ -1,0 +1,116 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <title>Setup guide · Italy Itinerary</title>
+  <link rel="stylesheet" href="../style.css" />
+  <link rel="stylesheet" href="../pages.css" />
+</head>
+<body class="page">
+  <header class="top glassBar">
+    <a class="home" href="../"><div class="flag" aria-hidden="true"><span></span><span></span><span></span></div><h1>My Italy Itinerary</h1></a>
+    <nav class="topNav" aria-label="Pages">
+      <a href="../" data-i18n="navTrip">Trip</a>
+      <a href="../how-it-works.html" data-i18n="navHowItWorks">How it works</a>
+      <a href="../resources.html" data-i18n="navResources">Resources</a>
+      <a href="../agents.html" data-admin-only hidden data-i18n="navAgents">Agents</a>
+    </nav>
+  </header>
+  <main class="prose">
+    <h1>Setup guide</h1>
+    <p class="lead">Step by step: put the app on Netlify, turn on sign-in, and switch on the Agent Console. The trip planner works after step 1; every later step is optional.</p>
+
+    <h2>1. Deploy on Netlify</h2>
+    <ol>
+      <li>In Netlify, click <strong>Add new project</strong> &gt; <strong>Import an existing project</strong> and pick the GitHub repository <code>Samanthachurion/Itinerary</code>.</li>
+      <li>Leave the build settings as they are. <code>netlify.toml</code> in the repo sets them: the repo root is published as it is (no build step), and the Agent Console's server code is in <code>netlify/functions</code>.</li>
+      <li>Click <strong>Deploy</strong>. From now on every commit to <code>main</code> redeploys the site.</li>
+    </ol>
+
+    <h2>2. Add a Google Maps key (optional)</h2>
+    <p>Follow <strong>Google Maps key</strong> in the <a href="https://github.com/Samanthachurion/Itinerary#google-maps-key">README</a>. Restrict the key to <code>https://itineraryit.netlify.app/*</code>.</p>
+
+    <h2>3. Turn on sign-in (needed for the Agent Console)</h2>
+    <p>Follow <a href="https://github.com/Samanthachurion/Itinerary/blob/main/docs/setup-supabase-auth.md">Set up sign-in</a> (about 30 minutes): create the Supabase project, run the profiles SQL, set the redirect URLs, set up Google, and put the <strong>project URL</strong> and <strong>publishable key</strong> in <code>config.js</code>. Never use the secret key.</p>
+
+    <h2>4. Make yourself super_admin</h2>
+    <ol>
+      <li>Sign in to the app once, so your profile exists.</li>
+      <li>In Supabase, open <strong>SQL Editor</strong> &gt; <strong>New query</strong> and run, with your own email:
+        <pre class="card mono">update public.profiles set role = 'super_admin' where email = 'you@example.com';</pre></li>
+      <li>Reload the app. <strong>Account</strong> shows an <strong>Admin</strong> label, and an <strong>Agents</strong> link appears at the top.</li>
+    </ol>
+
+    <h2>5. Create a Claude API key</h2>
+    <ol>
+      <li>Sign in to the <a href="https://platform.claude.com/">Claude Console</a> and open <strong>API keys</strong>.</li>
+      <li>Create a key named <em>Italy Itinerary console</em> and copy it. You see it only once.</li>
+      <li>Set a monthly spend limit for the workspace, so a long chat can never cost more than you expect.</li>
+    </ol>
+
+    <h2>6. Create a GitHub token</h2>
+    <ol>
+      <li>On GitHub, open <strong>Settings</strong> &gt; <strong>Developer settings</strong> &gt; <strong>Personal access tokens</strong> &gt; <strong>Fine-grained tokens</strong> &gt; <strong>Generate new token</strong>.</li>
+      <li>Name it <em>Italy Itinerary console</em> and pick an <strong>Expiration</strong> (for example 90 days).</li>
+      <li><strong>Resource owner:</strong> your account. <strong>Repository access:</strong> <strong>Only select repositories</strong> &gt; <code>Samanthachurion/Itinerary</code>.</li>
+      <li><strong>Permissions</strong> &gt; <strong>Repository permissions</strong> &gt; <strong>Contents</strong>: <strong>Read and write</strong>. Leave everything else at <strong>No access</strong> (Metadata: Read-only is added for you).</li>
+      <li>Click <strong>Generate token</strong> and copy it.</li>
+    </ol>
+
+    <h2>7. Add the environment variables in Netlify</h2>
+    <p>In Netlify: <strong>Project configuration</strong> &gt; <strong>Environment variables</strong> &gt; <strong>Add a variable</strong>. Give each one the <strong>Functions</strong> scope. Mark the Claude key and GitHub token as <strong>Contains secret values</strong>.</p>
+    <table>
+      <thead><tr><th>Name</th><th>Value</th></tr></thead>
+      <tbody>
+        <tr><td><code>ANTHROPIC_API_KEY</code></td><td>The Claude API key from step 5. Secret.</td></tr>
+        <tr><td><code>GITHUB_TOKEN</code></td><td>The fine-grained token from step 6. Secret.</td></tr>
+        <tr><td><code>SUPABASE_URL</code></td><td>The same project URL as in <code>config.js</code>.</td></tr>
+        <tr><td><code>SUPABASE_PUBLISHABLE_KEY</code></td><td>The same publishable key as in <code>config.js</code>. Never the secret key.</td></tr>
+        <tr><td><code>GITHUB_REPO</code></td><td>Optional. Default <code>Samanthachurion/Itinerary</code>.</td></tr>
+        <tr><td><code>GITHUB_BRANCH</code></td><td>Optional. Default <code>main</code>.</td></tr>
+        <tr><td><code>PROPOSAL_SIGNING_SECRET</code></td><td>Optional. A long random text used to seal proposals. Without it, one is derived from the GitHub token.</td></tr>
+        <tr><td><code>CONSOLE_MAX_TOKENS</code>, <code>CONSOLE_EFFORT</code></td><td>Optional. Default 4000 and <code>low</code>, so each answer fits in Netlify's 60-second limit.</td></tr>
+        <tr><td><code>MODEL_OPUS</code>, <code>MODEL_SONNET</code>, <code>MODEL_HAIKU</code></td><td>Optional. Override the Claude model ID used for agents on that tier.</td></tr>
+      </tbody>
+    </table>
+    <p>Then <strong>Deploys</strong> &gt; <strong>Trigger deploy</strong> &gt; <strong>Deploy project</strong>, so the functions pick up the new values.</p>
+
+    <h2>8. Try the Agent Console</h2>
+    <ol>
+      <li>Open <a href="../agents.html">Agents</a> while signed in as your super_admin account. You see the team.</li>
+      <li>Pick an agent, for example Giulia, and ask "What do you do?".</li>
+      <li>Ask for a small change, for example "Fix a typo in the README". Read the diff. Click <strong>Approve and commit</strong> only if it's right.</li>
+      <li>Open the commit link. Netlify redeploys the site in a minute or two.</li>
+    </ol>
+
+    <h2>Keep it within the Free plan</h2>
+    <ul>
+      <li>Netlify's Free plan has 300 credits a month for deploys, bandwidth, requests and function time. Each approved change is a production deploy, and each chat message runs a function.</li>
+      <li>If the limit is reached, <strong>every project on the account pauses</strong> until next month. Check <strong>Usage</strong> in Netlify now and then.</li>
+      <li>Claude API use is billed by Anthropic, separately from Netlify. The spend limit from step 5 caps it.</li>
+      <li>To turn the console off, delete <code>ANTHROPIC_API_KEY</code> and <code>GITHUB_TOKEN</code> in Netlify and redeploy. The trip planner keeps working.</li>
+    </ul>
+
+    <h2>Undo a change</h2>
+    <p>Every approved change is one commit on <code>main</code>. To undo it, revert that commit on GitHub (or with <code>git revert &lt;sha&gt;</code>) and push. Never force-push <code>main</code>. In an emergency, Netlify's <strong>Deploys</strong> page can also publish an earlier deploy.</p>
+
+    <h2>If something goes wrong</h2>
+    <table>
+      <thead><tr><th>What you see</th><th>Fix</th></tr></thead>
+      <tbody>
+        <tr><td>"Sign-in isn't set up yet"</td><td><code>config.js</code> or the Netlify variables <code>SUPABASE_URL</code> / <code>SUPABASE_PUBLISHABLE_KEY</code> are missing (step 3 or 7).</td></tr>
+        <tr><td>"Only an admin can use the Agent Console"</td><td>Your profile's role isn't <code>super_admin</code> (step 4).</td></tr>
+        <tr><td>"Chat is off until these are set…"</td><td>Add the variables it names (step 7) and redeploy.</td></tr>
+        <tr><td>"GitHub refused the token"</td><td>The token expired or was deleted. Make a new one (step 6) and update <code>GITHUB_TOKEN</code>.</td></tr>
+        <tr><td>"…changed on GitHub after this proposal was made"</td><td>Someone committed in between. Ask the agent again so it sees the new files.</td></tr>
+        <tr><td>"The agent took too long to answer"</td><td>Ask a smaller question, or one change at a time.</td></tr>
+      </tbody>
+    </table>
+  </main>
+  <footer class="foot">
+    <p><a href="../" data-i18n="navTrip">Trip</a> · <a href="../how-it-works.html" data-i18n="navHowItWorks">How it works</a> · <a href="../resources.html" data-i18n="navResources">Resources</a> · <a href="../guide/" data-i18n="navGuide">Setup guide</a> · <a href="https://github.com/Samanthachurion/Itinerary">GitHub</a></p>
+  </footer>
+  <script src="../i18n.js"></script>
+</body>
+</html>

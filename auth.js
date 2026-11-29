@@ -13,6 +13,29 @@
   const tr = (key, values) => t("auth" + key, values);
   const has = (key) => tr(key) !== "auth" + key;
 
+  // A small read-only view of the sign-in state for other pages (the Agent Console in console.js).
+  // Admin-only links ([data-admin-only]) are shown to super_admin as a display hint; the server enforces access.
+  const listeners = new Set();
+  const state = { configured: false, ready: false, failed: false, user: null, role: null };
+  window.ItineraryAuth = {
+    get configured() { return state.configured; },
+    get ready() { return state.ready; },
+    get user() { return state.user ? { id: state.user.id, email: state.user.email || "" } : null; },
+    get role() { return state.role; },
+    onChange(fn) { listeners.add(fn); return () => listeners.delete(fn); },
+    get failed() { return !!state.failed; },
+    async accessToken() {
+      if (!state.configured || !sb) return null;
+      try { const { data } = await sb.auth.getSession(); return data?.session?.access_token || null; } catch { return null; }
+    },
+    openSignIn() { if (state.configured) open(user ? "account" : "signIn"); },
+  };
+  function changed() {
+    state.user = user; state.role = profile?.role || null;
+    document.querySelectorAll("[data-admin-only]").forEach((el) => { el.hidden = state.role !== "super_admin"; });
+    listeners.forEach((fn) => { try { fn(window.ItineraryAuth); } catch { /* a listener's error never breaks sign-in */ } });
+  }
+
   const url = String(window.SUPABASE_URL || "").trim().replace(/\/+$/, "");
   const key = String(window.SUPABASE_PUBLISHABLE_KEY || "").trim();
   if (!url || !key) return; // not set up: the app stays exactly as it was
@@ -86,6 +109,7 @@
     btn.setAttribute("aria-label", u ? `${tr("AccountButton")}: ${u.email || ""}` : tr("SignInButton"));
     btn.classList.toggle("signedIn", !!u);
     if (u) loadProfile(u);
+    changed();
   }
 
   // Reads the user's own row. Row Level Security lets each person read only their own profile.
@@ -94,6 +118,7 @@
       const { data, error } = await sb.from("profiles").select("display_name, role").eq("id", u.id).maybeSingle();
       if (error || !data || user?.id !== u.id) return;
       profile = data;
+      changed();
       if (view === "account") show("account", { keepMessage: true });
     } catch { /* profile table not set up yet; sign-in still works */ }
   }
@@ -176,8 +201,10 @@
         if (u?.id !== user?.id || event === "USER_UPDATED") setUser(u);
         if (!u && event === "INITIAL_SESSION") setUser(null);
       }
+      if (event === "INITIAL_SESSION" && !state.ready) { state.ready = true; changed(); }
     }, 0));
     btn.hidden = false;
+    state.configured = true; changed();
     if (failed) open("signIn"), say(failed, "err");
   }
 
@@ -197,6 +224,6 @@
   const s = document.createElement("script");
   s.src = SUPABASE_JS;
   s.onload = start;
-  s.onerror = () => console.warn("Couldn't load the sign-in library; the app works signed out.");
+  s.onerror = () => { console.warn("Couldn't load the sign-in library; the app works signed out."); state.failed = true; state.ready = true; changed(); };
   document.head.appendChild(s);
 })();
