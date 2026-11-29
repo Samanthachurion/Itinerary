@@ -24,6 +24,7 @@ fallbacks.
 | 8 | `ux-designer-apple-hig` | **Wren** | Designs how the app works, following Apple's Human Interface Guidelines: adding and importing places, the trip list and map, empty states, errors and wording. |
 | 9 | `qa-engineer` | | Tests every change in real browsers, with stand-ins for the map and place services, and blocks a release that breaks adding stops, grouping, ordering or the map. |
 | 10 | `netlify-engineer` | | Runs deploys: Git-based deploys from `main`, deploy previews, headers, rollbacks, and the site address that the Google key allows. |
+| 11 | `travel-planner-italy` | | Brings the traveler's view: plans realistic days in each city, travel between cities, opening hours and sights to book ahead, and checks that the app's features match how people really plan a trip to Italy. |
 
 ### Changes from the template roster
 
@@ -31,9 +32,11 @@ fallbacks.
   outside services are Google Maps Platform and the free place searches.
 - **Agent-console engineer: left out.** This app has no Agent Console, no Netlify Functions and no
   Claude API calls. Add this role if a console is ever built for this app.
-- **No extra roles added.** Everything this app does is covered by the ten roles above. For example,
-  accessibility belongs to Wren and QA, and the Google Maps list import belongs to
-  `maps-places-integration`.
+- **One extra role: `travel-planner-italy`.** An itinerary app needs someone who knows how trips
+  are planned, not only how apps are built. The travel planner decides what a good day in Rome looks
+  like, how long to stay in each city, which sights need tickets booked ahead, and how to get from
+  Florence to Venice. The other roles turn that into features. The other topics are already covered:
+  accessibility by Wren and QA, and the Google Maps list import by `maps-places-integration`.
 
 ## Skills, and which agents share them
 
@@ -46,7 +49,10 @@ fallbacks.
 | Google Maps Platform | Maps JavaScript API, Geocoding, Places API (New), markers and route lines, quotas, billing, API key setup | `maps-places-integration`, `software-architect`, `security`, `netlify-engineer` |
 | Free place searches | Photon and Nominatim: Italy-only results, usage rules, rate limits, fallbacks when Google isn't available | `maps-places-integration`, `qa-engineer` |
 | Map maths and stop ordering | Distance between points, nearest-next-stop ordering, grouping stops by city | `software-architect`, `maps-places-integration`, `qa-engineer` |
-| Italian places and addresses | City names (Roma and Rome), provinces and towns, how Italian addresses are written | `maps-places-integration`, `ux-designer-apple-hig`, `qa-engineer` |
+| Italian places and addresses | City names (Roma and Rome), provinces and towns, how Italian addresses are written | `maps-places-integration`, `travel-planner-italy`, `ux-designer-apple-hig`, `qa-engineer` |
+| Italy trip planning | How many days per city, the order of cities, day trips (Pisa, Cinque Terre, the Dolomites), a realistic number of stops per day | `travel-planner-italy`, `ux-designer-apple-hig`, `orchestrator` |
+| Getting around Italy | High-speed and regional trains (Trenitalia, Italo), metro and walking in cities, driving and limited-traffic zones (ZTL), airports | `travel-planner-italy`, `maps-places-integration` |
+| Sights, hours and bookings | Opening hours and closing days, timed tickets to book ahead (Vatican Museums, Colosseum, Uffizi, the Accademia's David, Borghese Gallery), church dress codes | `travel-planner-italy`, `maps-places-integration`, `qa-engineer` |
 | Reading pasted text safely | Parsing a copied Google Maps list (names, ratings, notes, addresses) without trusting its contents | `maps-places-integration`, `security`, `qa-engineer` |
 | Web security | Escaping text before showing it, Content Security Policy, restricting the Google key to the site, privacy of what goes to outside services | `security`, `software-architect`, `netlify-engineer`, `qa-engineer` |
 | Installable and offline web apps | Web app manifest, service worker, offline trip view, staying within Google's rules on storing map data | `mobile-pwa`, `maps-places-integration`, `security`, `netlify-engineer` |
