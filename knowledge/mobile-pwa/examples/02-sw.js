@@ -1,7 +1,7 @@
 // Example service worker for the Italy Itinerary app: caches the app shell so the saved trip
 // opens offline. Only same-origin files are cached; Google Maps, Photon and Nominatim never are.
 const CACHE = "itinerary-shell-v1";          // bump on every release that changes these files
-const SHELL = ["/", "/index.html", "/style.css", "/app.js", "/config.js"];
+const SHELL = ["/", "/index.html", "/style.css", "/config.js", "/i18n.js", "/store.js", "/app.js"];
 
 self.addEventListener("install", (event) => {
   event.waitUntil(caches.open(CACHE).then((c) => c.addAll(SHELL)).then(() => self.skipWaiting()));

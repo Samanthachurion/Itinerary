@@ -2,26 +2,21 @@
 // You add a place + address. Each stop is located on the map, grouped by city,
 // and put in a "nearest next stop" order so the trip flows from place to place.
 
-const STORE = "italy-itinerary-stops";
-const KEY_STORE = "italy-itinerary-gmaps-key";
+// Saved data lives in store.js (Store); the words shown live in i18n.js (t).
+
 const COLORS = ["#009246", "#ce2b37", "#1f6feb", "#b8860b", "#8a3ffc", "#0f8b8d", "#d9480f", "#c2255c"];
 
-let stops = load();
+let stops = Store.loadStops();
 let map, info, overlays = [], markerById = {};
 
 const $ = (id) => document.getElementById(id);
 
 // ---------- Saving ----------
-function load() {
-  try { return JSON.parse(localStorage.getItem(STORE)) || []; } catch { return []; }
-}
-function save() {
-  try { localStorage.setItem(STORE, JSON.stringify(stops)); } catch {}
-}
+function save() { Store.saveStops(stops); }
+
+// The key in config.js wins; otherwise the one typed into the app
 function getKey() {
-  let saved = "";
-  try { saved = localStorage.getItem(KEY_STORE) || ""; } catch {}
-  return (window.GOOGLE_MAPS_API_KEY || "").trim() || saved.trim();
+  return (window.GOOGLE_MAPS_API_KEY || "").trim() || Store.loadGoogleKey();
 }
 
 // ---------- Finding an address ----------
@@ -122,19 +117,17 @@ function render() {
   const groups = organize();
   const box = $("groups");
 
-  $("summary").textContent = stops.length
-    ? `${stops.length} stop${stops.length > 1 ? "s" : ""} in ${groups.length} cit${groups.length > 1 ? "ies" : "y"}`
-    : "";
+  $("summary").textContent = stops.length ? t("tripSummary", { stops: stops.length, cities: groups.length }) : "";
 
   if (!stops.length) {
-    box.innerHTML = `<p class="empty">No stops yet. Add your first place above.</p>`;
+    box.innerHTML = `<p class="empty">${esc(t("emptyTrip"))}</p>`;
   } else {
     let n = 0;
     box.innerHTML = groups.map((g) => `
       <div class="group">
         <div class="groupHead">
           <div class="cityName"><span class="dot" style="background:${g.color}"></span>${esc(g.city)}</div>
-          <a class="go" href="${directionsLink(g.stops)}" target="_blank" rel="noopener">Open in Google Maps ↗</a>
+          <a class="go" href="${directionsLink(g.stops)}" target="_blank" rel="noopener">${esc(t("openInGoogleMaps"))}</a>
         </div>
         <ol class="stops">
           ${g.stops.map((s, i) => {
@@ -148,7 +141,7 @@ function render() {
                 <div class="stopAddr">${esc(s.formatted)}</div>
                 ${s.note ? `<div class="stopNote">${esc(s.note)}</div>` : ""}
               </div>
-              <button class="del" data-del="${s.id}" title="Remove" aria-label="Remove ${esc(s.name)}">×</button>
+              <button class="del" data-del="${s.id}" title="${esc(t("removeStop"))}" aria-label="${esc(t("removeStopNamed", { name: s.name }))}">×</button>
             </li>`;
           }).join("")}
         </ol>
@@ -212,7 +205,7 @@ window.initMap = function () {
 // Google calls this if the key is wrong or not allowed on this website
 window.gm_authFailure = function () {
   $("mapNote").hidden = false;
-  $("mapNote").textContent = "Google Maps rejected the API key. Check the key, that Maps JavaScript API is enabled, and that this website is allowed.";
+  $("mapNote").textContent = t("mapKeyRejected");
   $("keyBox").open = true;
 };
 
@@ -223,7 +216,7 @@ function loadGoogleMaps() {
   const s = document.createElement("script");
   s.src = `https://maps.googleapis.com/maps/api/js?key=${encodeURIComponent(key)}&callback=initMap&loading=async&region=IT&v=weekly`;
   s.async = true;
-  s.onerror = () => { $("mapNote").textContent = "Couldn't load Google Maps. Check your internet connection."; };
+  s.onerror = () => { $("mapNote").textContent = t("mapLoadFailed"); };
   document.head.appendChild(s);
 }
 
@@ -308,16 +301,16 @@ async function choose(i) {
   hideSuggestions();
   $("name").value = s.title;
   $("address").value = s.subtitle || s.title;
-  message("Getting the address…");
+  message(t("gettingAddress"));
   try {
     picked = await s.resolve();
     $("address").value = picked.formatted;
-    message("Address filled in. Add a note if you like, then click Add.", "ok");
+    message(t("addressFilledIn"), "ok");
     if (map) { map.panTo({ lat: picked.lat, lng: picked.lng }); map.setZoom(Math.max(map.getZoom(), 14)); }
     $("note").focus();
   } catch {
     picked = null;
-    message("Couldn't get that address. Please type it in.", "err");
+    message(t("addressNotFetched"), "err");
   }
 }
 
@@ -364,7 +357,7 @@ $("add").addEventListener("submit", async (e) => {
   if (!name || !address) return;
 
   $("addBtn").disabled = true;
-  message("Finding address…");
+  message(t("findingAddress"));
   try {
     const place = picked && address === picked.formatted ? picked : await geocode(address);
     stops.push({ id: Date.now().toString(36) + Math.random().toString(36).slice(2, 6), name, note, address, added: Date.now(), ...place });
@@ -373,11 +366,11 @@ $("add").addEventListener("submit", async (e) => {
     $("add").reset();
     picked = null;
     $("name").focus();
-    message(`Added "${name}" in ${place.city}.`, "ok");
+    message(t("stopAdded", { name, city: place.city }), "ok");
     const m = markerById[stops[stops.length - 1].id];
     if (m) openInfo(stops[stops.length - 1], m);
   } catch {
-    message("Couldn't find that address in Italy. Try adding the city, e.g. \"Via Roma 1, Firenze\".", "err");
+    message(t("addressNotFound"), "err");
   } finally {
     $("addBtn").disabled = false;
   }
@@ -463,7 +456,7 @@ $("importBtn").addEventListener("click", async () => {
   const list = parseGoogleList($("importText").value);
   const say = (t, kind = "") => { $("importMsg").textContent = t; $("importMsg").className = "msg " + kind; };
   $("importMissing").hidden = true;
-  if (!list.length) return say("Paste your list first.", "err");
+  if (!list.length) return say(t("importEmpty"), "err");
 
   const have = new Set(stops.map((s) => s.name.trim().toLowerCase()));
   const todo = list.filter((p) => !have.has(p.name.toLowerCase()));
@@ -473,7 +466,7 @@ $("importBtn").addEventListener("click", async () => {
 
   $("importBtn").disabled = true;
   for (const [i, p] of todo.entries()) {
-    say(`Finding places… ${i + 1} of ${todo.length}`);
+    say(t("importProgress", { n: i + 1, total: todo.length }));
     try {
       const place = await findListPlace(p);
       stops.push({ id: Date.now().toString(36) + Math.random().toString(36).slice(2, 6), name: p.name, note: p.note,
@@ -488,9 +481,9 @@ $("importBtn").addEventListener("click", async () => {
   }
   $("importBtn").disabled = false;
 
-  const parts = [`Added ${added} place${added === 1 ? "" : "s"}.`];
-  if (already) parts.push(`${already} ${already === 1 ? "was" : "were"} already in your trip.`);
-  if (missing.length) parts.push(`Couldn't find ${missing.length}; add ${missing.length === 1 ? "it" : "them"} with the form above:`);
+  const parts = [t("importAdded", { n: added })];
+  if (already) parts.push(t("importAlready", { n: already }));
+  if (missing.length) parts.push(t("importMissing", { n: missing.length }));
   say(parts.join(" "), missing.length ? "err" : "ok");
   $("importMissing").innerHTML = missing.map((n) => `<li>${esc(n)}</li>`).join("");
   $("importMissing").hidden = !missing.length;
@@ -498,7 +491,7 @@ $("importBtn").addEventListener("click", async () => {
 });
 
 $("clear").addEventListener("click", () => {
-  if (!stops.length || !confirm("Remove all stops from your itinerary?")) return;
+  if (!stops.length || !confirm(t("confirmClearAll"))) return;
   stops = [];
   save();
   render();
@@ -506,7 +499,7 @@ $("clear").addEventListener("click", () => {
 
 $("keyForm").addEventListener("submit", (e) => {
   e.preventDefault();
-  try { localStorage.setItem(KEY_STORE, $("keyInput").value.trim()); } catch {}
+  Store.saveGoogleKey($("keyInput").value.trim());
   location.reload();
 });
 
