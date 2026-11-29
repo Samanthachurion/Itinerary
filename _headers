@@ -14,7 +14,12 @@
 
 # The Agent Console page: an enforced, strict CSP. It loads no Google, Photon or Nominatim code.
 # Its framing, nosniff and referrer headers come from the rule above (one value per header name).
+# Netlify also serves this page at /agents (no .html), and header rules match the address asked for,
+# so the same policy is listed for both addresses.
 /agents.html
+  Content-Security-Policy: default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; connect-src 'self' https://*.supabase.co; frame-ancestors 'none'; base-uri 'none'; form-action 'self'; object-src 'none'
+
+/agents
   Content-Security-Policy: default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; connect-src 'self' https://*.supabase.co; frame-ancestors 'none'; base-uri 'none'; form-action 'self'; object-src 'none'
 
 # Netlify Functions answers are not changed by this file. netlify/lib/http.mjs already sends no-store.

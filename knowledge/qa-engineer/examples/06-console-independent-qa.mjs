@@ -4,7 +4,10 @@
 // Adds to 05-agent-console.mjs: every one of the agents on its own prompt/model, Discard, double-click Approve, expired
 // and tampered proposals, hostile and very long text, failures of Claude / GitHub / Supabase / timeouts, keyboard and
 // screen-reader basics, the phone at 390 and 320 px, dark mode (contrast), links on every page.
-// A line that starts with "KNOWN BUG" documents a defect found by this run: it is reported, not counted as a pass.
+// A line that starts with "KNOWN BUG" documents a defect that is still open: it is reported, not counted as a pass.
+// Fixed defects (error reasons, Supabase down, per-agent pending and Cancel, Agents link on every page, "slow" and
+// "hang" keywords, bad % in the address, AA contrast) are now real checks. Still open: two h1 on agents.html and the
+// 32 px Knowledge summary.
 import http from "node:http";
 import os from "node:os";
 import path from "node:path";
@@ -33,6 +36,7 @@ const ROLE = { [ADMIN.id]: "super_admin", [USER.id]: "user" };
 const stubs = await startStubs({
   files: { "README.md": "# Italy Itinerary\n\nA trip planner.\n", "app.js": "// app\n", "docs/notes.md": "one\ntwo\nthree\n" },
   tokens: { [S_ADMIN.access_token]: { ...ADMIN, role: "super_admin" }, [S_USER.access_token]: { ...USER, role: "user", user_metadata: { role: "super_admin" } } },
+  slowMs: 1500, // the whole word "slow" in a message answers after this long; "hang" never answers
 });
 const GOOD_ENV = { ...stubs.env };
 const setEnv = (o) => Object.assign(process.env, o);
@@ -42,13 +46,14 @@ const config = (on) => `window.GOOGLE_MAPS_API_KEY = ""; window.SUPABASE_URL = $
 const { server, url } = await serveConsole({ env: stubs.env });
 const browser = await playwright().chromium.launch();
 
-async function newPage({ configured = true, viewport, colorScheme, signedIn } = {}) {
+async function newPage({ configured = true, viewport, colorScheme, session } = {}) {
   const context = await browser.newContext({ ...(viewport ? { viewport, isMobile: true, hasTouch: true } : {}), ...(colorScheme ? { colorScheme } : {}) });
   const page = await context.newPage();
   const log = { errors: [], console: [], api: [] };
   page.on("pageerror", (e) => log.errors.push(e.message));
   page.on("console", (m) => { if (["error", "warning"].includes(m.type())) log.console.push(m.text()); });
   page.on("response", (r) => { if (r.url().includes("/api/")) log.api.push(`${r.request().method()} ${new URL(r.url()).pathname} ${r.status()}`); });
+  if (session) await page.addInitScript((s) => localStorage.setItem("sb-testproj-auth-token", s), JSON.stringify(session));
   await page.route("**/config.js", (r) => r.fulfill({ contentType: "text/javascript", body: config(configured) }));
   await page.route("**photon.komoot.io/**", (r) => r.fulfill({ json: { features: [] } }));
   await page.route(SB + "/**", async (r) => {
@@ -163,6 +168,26 @@ const PAGES = ["/", "/how-it-works.html", "/resources.html", "/guide/", "/agents
   await context.close();
 }
 
+// The Agents link on every page for a signed-in super_admin (and not for a plain user), from the saved session.
+for (const p of ["/", "/how-it-works.html", "/resources.html", "/guide/"]) {
+  for (const [who, sess, shown] of [["super_admin", S_ADMIN, true], ["plain user", S_USER, false]]) {
+    const { context, page, log } = await newPage({ session: sess });
+    await page.goto(url + p);
+    await page.waitForFunction(() => !window.ItineraryAuth?.configured || window.ItineraryAuth.ready, null, { timeout: 10000 });
+    await page.waitForTimeout(400);
+    const vis = await page.$$eval(".topNav a[data-admin-only]", (as) => as.map((a) => !a.hidden && a.offsetParent !== null));
+    ok(vis.length === 1 && vis[0] === shown, `${p}: signed in as ${who}: the Agents link is ${shown ? "shown" : "hidden"}`);
+    if (shown) {
+      const href = await page.getAttribute(".topNav a[data-admin-only]", "href");
+      await page.click(".topNav a[data-admin-only]");
+      await page.waitForURL("**/agents.html");
+      ok(href.endsWith("agents.html"), `${p}: the Agents link opens agents.html (${href})`);
+    }
+    ok(log.errors.length === 0, `${p}: signed in as ${who}: no page errors ${log.errors.join("; ")}`);
+    await context.close();
+  }
+}
+
 // ================= 2. Gates: not set up, signed out, plain user, admin, server problems =================
 {
   const { context, page, log } = await newPage({ configured: false });
@@ -230,18 +255,34 @@ const PAGES = ["/", "/how-it-works.html", "/resources.html", "/guide/", "/agents
   await context.close(); resetEnv();
 }
 {
-  // Supabase unreachable from the function (token check can't be made).
-  const { context, page } = await adminConsole();
+  // Supabase unreachable from the function (token check can't be made): 503 auth_unavailable and a plain reason,
+  // not the signed-out screen. The console stays open and the typed text comes back.
+  const { context, page, log } = await adminConsole();
   setEnv({ SUPABASE_URL: DEAD });
   await ask(page, "hello");
   const txt = await lastBubble(page);
-  ok(!(await lastBubble(page)).includes("ciao"), "Supabase down on the server: the message is refused (fails closed)");
-  const gateTitle = await page.textContent("#gateTitle");
-  console.log("INFO Supabase down while chatting -> bubble: " + JSON.stringify(txt) + " ; gate: " + JSON.stringify(gateTitle) + " visible=" + await page.isVisible("#gate"));
-  if (/Sign in to use/.test(gateTitle) && await page.isVisible("#gate")) bug("Supabase unreachable on the server is shown as 'Sign in to use the console' although the person is signed in (guard.mjs answers 401 'expired' for any failed token check).");
+  ok(!txt.includes("Ciao"), "Supabase down on the server: the message is refused (fails closed)");
+  ok(/Can't reach sign-in right now\. Try again in a moment/.test(txt), "Supabase down while chatting: the bubble says " + JSON.stringify(txt));
+  ok(log.api.includes("POST /api/agent-chat 503"), "Supabase down: the function answers 503, not 401 (" + log.api.at(-1) + ")");
+  ok(await page.isHidden("#gate") && await page.isVisible("#consoleBody") && (await page.inputValue("#msgInput")) === "hello", "Supabase down while chatting: still in the console (not 'Sign in to use'), the text is back in the box");
+  await page.fill("#msgInput", "");
   await page.reload();
   await page.waitForFunction(() => !document.querySelector("#gateTitle").textContent.includes("Loading"), null, { timeout: 15000 });
-  console.log("INFO Supabase down on load -> gate: " + JSON.stringify(await page.textContent("#gateTitle")));
+  ok(/Can't reach sign-in/.test(await page.textContent("#gateText")) && !/Sign in to use/.test(await page.textContent("#gateTitle")) && await page.locator("#gateActions button").count() === 1, "Supabase down on load: 'Can't reach sign-in' with one Try again button: " + JSON.stringify(await page.textContent("#gateTitle")));
+  resetEnv();
+  await page.click("#gateActions button");
+  await page.waitForSelector(".agentCard");
+  ok(true, "Supabase back: Try again opens the console");
+  // The same through the stand-in's switch: 500, 429, a garbled 200 are all 'unavailable'; a refused token is still 401.
+  for (const fault of [500, 429, "garbled"]) {
+    stubs.faults.supabase = fault;
+    await ask(page, "hello " + fault);
+    ok(/Can't reach sign-in/.test(await lastBubble(page)) && await page.isHidden("#gate"), `Supabase answers ${fault}: 'Can't reach sign-in', not the signed-out screen`);
+    await page.fill("#msgInput", "");
+  }
+  stubs.faults.supabase = null;
+  await ask(page, "back again");
+  ok((await lastReply(page)).includes("back again"), "Supabase back (stand-in): the chat works again");
   await context.close(); resetEnv();
 }
 {
@@ -250,8 +291,7 @@ const PAGES = ["/", "/how-it-works.html", "/resources.html", "/guide/", "/agents
   await page.goto(url + "/agents.html#%E0%A4%A");
   await signIn(page, ADMIN.email);
   const okLoad = await page.waitForSelector(".agentCard", { timeout: 5000 }).then(() => true, () => false);
-  if (!okLoad) bug("agents.html#%E0%A4%A (a malformed % in the address) leaves the console stuck: decodeURIComponent throws in load() (console.js). Errors: " + log.errors.join(" | "));
-  else ok(true, "malformed hash: console still loads");
+  ok(okLoad && (await page.textContent("#chatTitle")) === "Giulia" && log.errors.length === 0, "agents.html#%E0%A4%A (a malformed % in the address): the console loads and falls back to Giulia. Errors: " + log.errors.join(" | "));
   await context.close();
 }
 {
@@ -503,18 +543,20 @@ const PAGES = ["/", "/how-it-works.html", "/resources.html", "/guide/", "/agents
 
   // HTTP shapes the browser can meet on Netlify.
   const shapes = [
-    ["Netlify 504 (HTML page, function timed out)", { status: 504, contentType: "text/html", body: "<html>Task timed out</html>" }],
-    ["429 rate limited", { status: 429, json: { ok: false, error: "Too many requests to the Claude API. Wait a minute and try again.", code: "rate_limited" } }],
-    ["500 with no JSON", { status: 500, contentType: "text/plain", body: "boom" }],
-    ["empty 200", { status: 200, contentType: "application/json", body: "{}" }],
+    ["Netlify 504 (HTML page, function timed out)", { status: 504, contentType: "text/html", body: "<html>Task timed out</html>" }, /took too long.*smaller/],
+    ["429 rate limited", { status: 429, json: { ok: false, error: "Too many requests to the Claude API. Wait a minute and try again.", code: "rate_limited" } }, /Wait a minute and try again/],
+    ["500 with no JSON", { status: 500, contentType: "text/plain", body: "boom" }, /server had a problem.*Try again/],
+    ["empty 200", { status: 200, contentType: "application/json", body: "{}" }, /came back empty.*Try again/],
+    ["404 with no JSON", { status: 404, contentType: "text/html", body: "nope" }, /error 404.*Try again/],
+    ["a JSON array", { status: 200, contentType: "application/json", body: "[1,2]" }, /came back empty/],
   ];
-  for (const [label, resp] of shapes) {
+  for (const [label, resp, expect] of shapes) {
     await page.route("**/api/agent-chat", (r) => r.fulfill(resp));
     await ask(page, "x " + label);
     const t = (await page.locator("#log .bubble.err").last().textContent()).trim();
     console.log(`INFO ${label} -> "${t}"`);
-    ok(t.startsWith("Your message wasn't sent."), `${label}: an error bubble appears`);
-    if (t === "Your message wasn't sent.") bug(`${label}: the error bubble says only "Your message wasn't sent." with no reason or next step (console.js send(): data.error empty and status !== 0).`);
+    ok(t.startsWith("Your message wasn't sent.") && expect.test(t), `${label}: the bubble gives a reason and a next step`);
+    ok(!/<html>|boom|nope/.test(t), `${label}: the raw body isn't shown`);
     await page.unroute("**/api/agent-chat");
     await page.fill("#msgInput", "");
   }
@@ -535,21 +577,45 @@ const PAGES = ["/", "/how-it-works.html", "/resources.html", "/guide/", "/agents
   await page.waitForSelector(".agentCard");
   ok(true, "Try again loads the team");
 
-  // A reply that never comes (Claude hangs): the page says so and Send stays off; there is no cancel.
-  // (The stand-in's "slow" keyword answers {} at once, so a real hung server is used here.)
-  const hungClaude = http.createServer(() => {}); await new Promise((r) => hungClaude.listen(0, "127.0.0.1", r));
-  setEnv({ ANTHROPIC_API_BASE: `http://127.0.0.1:${hungClaude.address().port}` });
-  await page.fill("#msgInput", "anything");
-  await page.click("#sendBtn");
-  await page.waitForTimeout(3000);
-  ok((await page.textContent("#chatStatus")).length > 0, "slow reply: status line says the agent is working: " + JSON.stringify(await page.textContent("#chatStatus")));
-  ok(await page.isDisabled("#sendBtn"), "slow reply: Send is off meanwhile (no second request)");
-  await page.click(".agentCard[data-agent='orchestrator'] .chatBtn");
+  // A reply that never comes (the stand-in's whole word "hang"): the pending request belongs to that agent's chat only,
+  // there is a Cancel, and Cancel gives the text back and drops any late answer ("slow" answers after slowMs).
+  const openAgent = (id) => page.click(`.agentCard[data-agent='${id}'] .chatBtn`);
+  await openAgent("qa-engineer");
+  await page.fill("#msgInput", "please hang"); await page.click("#sendBtn");
+  await page.waitForFunction(() => document.querySelector("#chatStatus").textContent.includes("Tess"));
+  ok(/Tess is thinking/.test(await page.textContent("#chatStatus")), "pending: status line says the agent is working: " + JSON.stringify(await page.textContent("#chatStatus")));
+  ok(await page.isDisabled("#sendBtn") && await page.isVisible("#cancelBtn"), "pending: Send is off (no second request) and Cancel is shown");
+  ok(/Tess/.test(await page.getAttribute("#cancelBtn", "aria-label")), "pending: Cancel's accessible name says whose answer it stops");
+  await openAgent("orchestrator");
   await page.fill("#msgInput", "other agent");
-  const otherOff = await page.isDisabled("#sendBtn");
-  console.log("INFO while one agent is slow, Send is " + (otherOff ? "off" : "on") + " in another agent's chat. Status there: " + JSON.stringify(await page.textContent("#chatStatus")));
-  if (otherOff) bug("While one agent's reply is pending (up to 52 s) Send is disabled in every other agent's chat, the status line there names the other agent (\"Tess is thinking\") while you are in a different chat, and there is no Cancel; a hung request blocks the whole console until it ends.");
-  hungClaude.closeAllConnections?.(); hungClaude.close(); resetEnv();
+  ok(await page.isEnabled("#sendBtn") && await page.isHidden("#cancelBtn") && (await page.textContent("#chatStatus")) === "", "another agent's chat: Send on, no Cancel, no 'Tess is thinking'");
+  await page.click("#sendBtn");
+  await page.waitForFunction(() => [...document.querySelectorAll("#log .bubble.agent")].some((b) => b.textContent.includes("other agent")), null, { timeout: 8000 });
+  ok(true, "another agent answers while Tess is still pending");
+  await openAgent("qa-engineer");
+  ok(await page.isVisible("#cancelBtn") && /Tess is thinking/.test(await page.textContent("#chatStatus")), "back in Tess's chat: still pending, Cancel shown");
+  await page.click("#cancelBtn");
+  await page.waitForFunction(() => document.querySelector("#cancelBtn").hidden);
+  ok((await page.inputValue("#msgInput")) === "please hang", "Cancel: the typed text is back in the box");
+  ok((await page.$$eval("#log .bubble", (b) => b.length)) === 0 && /Cancelled/.test(await page.textContent("#chatStatus")) && await page.isEnabled("#sendBtn"), "Cancel: the question is gone from the chat, status says Cancelled, Send is on again");
+  await ask(page, "next question");
+  const sentMsgs = stubs.log.claude.at(-1).body.messages;
+  ok(sentMsgs.length === 1 && sentMsgs[0].content === "next question", "the cancelled question never reaches the next request's history");
+  await page.fill("#msgInput", "slow please"); await page.click("#sendBtn");
+  await page.waitForSelector("#cancelBtn:not([hidden])"); await page.click("#cancelBtn");
+  await page.waitForTimeout(2200);
+  ok(!(await page.$$eval("#log .bubble.agent", (b) => b.map((x) => x.textContent))).some((t) => t.includes("slow answer")), "a late answer after Cancel is not shown");
+  await page.fill("#msgInput", "slow again"); await page.click("#sendBtn");
+  await page.waitForSelector("#cancelBtn:not([hidden])");
+  await page.click("#newChatBtn");
+  ok(await page.isHidden("#cancelBtn") && await page.isEnabled("#sendBtn"), "New chat while pending: Send on, Cancel gone");
+  await page.waitForTimeout(2200);
+  ok((await page.$$eval("#log .bubble", (b) => b.length)) === 0, "New chat while pending: the late answer doesn't appear in the new chat");
+  await page.fill("#msgInput", "slow but not cancelled"); await page.click("#sendBtn");
+  await page.waitForFunction(() => [...document.querySelectorAll("#log .bubble.agent")].some((b) => b.textContent.includes("slow answer")), null, { timeout: 8000 });
+  ok(true, "the word 'slow' answers late (stand-in), and only as a whole word: 'slowly' and 'slowdown' answer at once");
+  await ask(page, "slowly now"); ok((await lastReply(page)).includes("slowly now"), "'slowly' is not the keyword");
+  await page.fill("#msgInput", "");
   await context.close();
 
   // Function-level timeouts, against hung stand-ins (short limits).
@@ -695,7 +761,7 @@ for (const vp of [{ width: 390, height: 844 }, { width: 320, height: 568 }]) {
   const dark = await contrast();
   const lowDark = dark.filter((d) => d.ratio < 4.5);
   console.log("INFO dark contrast: " + dark.map((d) => `${d.s}=${d.ratio}`).join(" "));
-  if (lowDark.length) bug("dark mode contrast under 4.5:1: " + lowDark.map((d) => `${d.s} ${d.ratio} (${d.size})`).join("; "));
+  ok(lowDark.length === 0, "dark mode: every measured text style is 4.5:1 or better" + (lowDark.length ? " (low: " + lowDark.map((d) => `${d.s} ${d.ratio} (${d.size})`).join("; ") + ")" : ""));
   ok(dark.length > 20, "dark mode: measured " + dark.length + " text styles");
   await page.setViewportSize({ width: 390, height: 844 });
   await shot(page, "dark-390-chat", { fullPage: true });
@@ -724,7 +790,7 @@ for (const vp of [{ width: 390, height: 844 }, { width: 320, height: 568 }]) {
   });
   console.log("INFO light contrast: " + lightRes.map((d) => `${d.s}=${d.ratio}`).join(" "));
   const lowLight = lightRes.filter((d) => d.ratio < 4.5);
-  if (lowLight.length) bug("light mode contrast under 4.5:1: " + lowLight.map((d) => `${d.s} ${d.ratio} (${d.size})`).join("; "));
+  ok(lowLight.length === 0, "light mode: every measured text style is 4.5:1 or better" + (lowLight.length ? " (low: " + lowLight.map((d) => `${d.s} ${d.ratio} (${d.size})`).join("; ") + ")" : ""));
   await shot(light.page, "desktop-light-chat", { fullPage: true });
   await light.context.close();
 
@@ -734,6 +800,87 @@ for (const vp of [{ width: 390, height: 844 }, { width: 320, height: 568 }]) {
     const ratio = await d2.page.evaluate(() => { const bg = getComputedStyle(document.body).backgroundColor, fg = getComputedStyle(document.querySelector(".prose p")).color, link = getComputedStyle(document.querySelector(".prose a")).color; return { bg, fg, link }; });
     console.log(`INFO dark ${p}: ${JSON.stringify(ratio)}`); }
   await d2.context.close();
+}
+
+// ================= 10. Contrast at 390 px in light and dark: the trip page (real stops) and agents.html =================
+// The same WCAG measure as above (text colour over the real background, alpha blended). Covers the AA tokens
+// (--green-btn, --green-text, --red-text), and white text on each city colour in the stop-number circles.
+const measure = (page, sels) => page.evaluate((sels) => {
+  const parse = (c) => { const m = c.match(/rgba?\(([^)]+)\)/); if (!m) return null; const [r, g, b, a = 1] = m[1].split(/[ ,\/]+/).filter(Boolean).map(Number); return { r, g, b, a }; };
+  const lum = ({ r, g, b }) => { const f = (v) => { v /= 255; return v <= 0.03928 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4; }; return 0.2126 * f(r) + 0.7152 * f(g) + 0.0722 * f(b); };
+  const blend = (t, b) => ({ r: t.r * t.a + b.r * (1 - t.a), g: t.g * t.a + b.g * (1 - t.a), b: t.b * t.a + b.b * (1 - t.a), a: 1 });
+  const bgOf = (el) => { const chain = []; for (let e = el; e; e = e.parentElement) { const c = parse(getComputedStyle(e).backgroundColor); if (c && c.a > 0) chain.push(c); if (c && c.a === 1) break; }
+    let base = parse(getComputedStyle(document.documentElement).backgroundColor); if (!base || base.a < 1) base = { r: 255, g: 255, b: 255, a: 1 }; for (const c of chain.reverse()) base = blend(c, base); return base; };
+  const out = [];
+  for (const s of sels) for (const [i, el] of [...document.querySelectorAll(s)].entries()) {
+    if (!el.offsetParent) continue;
+    const fg = parse(getComputedStyle(el).color), bg = bgOf(el), f = blend(fg, bg); const [a, b] = [lum(f), lum(bg)].sort((x, y) => y - x);
+    out.push({ s: s + (i ? `[${i}]` : ""), ratio: Math.round(((a + 0.05) / (b + 0.05)) * 100) / 100, bg: getComputedStyle(el).backgroundColor });
+  }
+  return out;
+}, sels);
+{
+  const places = { colosseo: ["Roma", 41.8902, 12.4922], trevi: ["Roma", 41.9009, 12.4833], duomo: ["Firenze", 43.7731, 11.256], rialto: ["Venezia", 45.438, 12.3358],
+    pisa: ["Pisa", 43.723, 10.3966], torino: ["Torino", 45.0703, 7.6869], napoli: ["Napoli", 40.8518, 14.2681], bologna: ["Bologna", 44.4949, 11.3426], milano: ["Milano", 45.4642, 9.19], bari: ["Bari", 41.1171, 16.8719] };
+  for (const scheme of ["light", "dark"]) {
+    const context = await browser.newContext({ viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true, colorScheme: scheme });
+    const page = await context.newPage(); const errors = []; page.on("pageerror", (e) => errors.push(e.message));
+    await page.route("**/config.js", (r) => r.fulfill({ contentType: "text/javascript", body: config(false) }));
+    await page.route("**photon.komoot.io/**", (r) => r.fulfill({ json: { features: [] } }));
+    await page.route("**nominatim**", (r) => { const q = decodeURIComponent(r.request().url()).toLowerCase(); const k = Object.keys(places).find((x) => q.includes(x));
+      r.fulfill({ json: k ? [{ display_name: `${k}, ${places[k][0]}`, lat: places[k][1], lon: places[k][2], address: { city: places[k][0] } }] : [] }); });
+    await page.goto(url + "/");
+    const add = async (name, address) => { await page.fill("#name", name); await page.press("#name", "Escape"); await page.fill("#address", address); await page.click("#addBtn");
+      await page.waitForFunction((n) => document.querySelector("#msg").textContent.includes(`Added "${n}"`), name); };
+    for (const k of Object.keys(places)) await add("Stop " + k, k);
+    ok((await page.$$eval("#groups .group", (g) => g.length)) === 9, `${scheme} 390: 10 real stops added, 9 city groups`);
+    // The error message, then the ok message, each measured while shown.
+    await page.fill("#name", "Nowhere"); await page.fill("#address", "zzzz nothing"); await page.click("#addBtn");
+    await page.waitForFunction(() => document.querySelector("#msg.err")?.textContent.length > 0);
+    const err = await measure(page, ["#msg.err"]);
+    await add("Another", "bari");
+    const okMsg = await measure(page, ["#msg.ok"]);
+    const trip = await measure(page, ["#addBtn", "button.link", ".go", ".cityName", ".stopName", ".stopAddr", ".hop", ".del", ".topNav a", ".topNav a[aria-current]", "#accountBtn", "label", "h2"]);
+    const all = [...err, ...okMsg, ...trip];
+    console.log(`INFO ${scheme} 390 trip page: ` + all.map((d) => `${d.s}=${d.ratio}`).join(" "));
+    ok(err.length === 1 && okMsg.length === 1, `${scheme} 390: .msg.err and .msg.ok were both on screen and measured`);
+    const low = all.filter((d) => d.ratio < 4.5 && d.s !== ".del");
+    ok(low.length === 0, `${scheme} 390 trip page: buttons, .go links, .msg.ok, .msg.err and text are 4.5:1 or better` + (low.length ? " (low: " + low.map((d) => `${d.s} ${d.ratio}`).join("; ") + ")" : ""));
+    ok((await measure(page, [".go"])).length >= 1, `${scheme} 390: a .go link was measured`);
+    // White text on each city colour.
+    const nums = await measure(page, [".num"]);
+    const lowNum = nums.filter((d) => d.ratio < 4.5);
+    console.log(`INFO ${scheme} 390 stop-number circles (white on city colour): ` + nums.map((d) => `${d.bg.replace(/rgb\((\d+), (\d+), (\d+)\)/, (_, r, g, b) => "#" + [r, g, b].map((v) => (+v).toString(16).padStart(2, "0")).join(""))}=${d.ratio}`).join(" "));
+    if (lowNum.length) bug(`${scheme} 390: white text on ${lowNum.length} of ${nums.length} stop-number circles is under 4.5:1 (.num, style.css; colours are COLORS in app.js): ${[...new Set(lowNum.map((d) => d.bg + " " + d.ratio))].join("; ")}`);
+    else ok(true, `${scheme} 390: white on every city colour is 4.5:1 or better`);
+    await shot(page, `contrast-trip-${scheme}-390`, { fullPage: true });
+    ok(errors.length === 0, `${scheme} 390 trip page: no page errors ${errors.join("; ")}`);
+    await context.close();
+  }
+  // agents.html: team list and an open chat with a proposal, light and dark, at 390.
+  for (const scheme of ["light", "dark"]) {
+    const { context, page, log } = await adminConsole({ viewport: { width: 390, height: 844 }, colorScheme: scheme });
+    const team = await measure(page, [".consoleHead p", ".agentName", ".agentId", ".personality", ".job", ".agentCard summary", ".chip", ".chatBtn", ".topNav a", ".topNav a[aria-current]", "#accountBtn", ".top h1"]);
+    await shot(page, `contrast-agents-team-${scheme}-390`, { fullPage: true });
+    await page.tap(".agentCard[data-agent='qa-engineer'] .chatBtn");
+    await page.fill("#msgInput", "please hang"); await page.tap("#sendBtn");
+    await page.waitForSelector("#cancelBtn:not([hidden])");
+    const pending = await measure(page, ["#cancelBtn", "#sendBtn", ".bubble.user", "#chatStatus", "#newChatBtn", "#backBtn"]);
+    await shot(page, `contrast-agents-pending-${scheme}-390`);
+    await page.tap("#cancelBtn");
+    await ask(page, "add security headers"); await page.waitForSelector(".proposal");
+    await page.route("**/api/agent-chat", (r) => r.fulfill({ status: 500, contentType: "text/plain", body: "boom" }));
+    await ask(page, "force an error");
+    await page.unroute("**/api/agent-chat");
+    const chat = await measure(page, [".bubble.agent", ".bubble.err", ".meta", ".proposal .summary", ".proposal .commitMsg", ".proposal .approve", ".proposal .discard", ".file .counts", ".tag", ".diff .add", ".diff .del", "#msgInput"]);
+    await shot(page, `contrast-agents-chat-${scheme}-390`, { fullPage: true });
+    const all = [...team, ...pending, ...chat];
+    console.log(`INFO ${scheme} 390 agents.html: ` + all.map((d) => `${d.s}=${d.ratio}`).join(" "));
+    const low = all.filter((d) => d.ratio < 4.5);
+    ok(all.length > 25 && low.length === 0, `${scheme} 390 agents.html (team, pending with Cancel, proposal, error bubble): ${all.length} styles, all 4.5:1 or better` + (low.length ? " (low: " + low.map((d) => `${d.s} ${d.ratio}`).join("; ") + ")" : ""));
+    ok(log.errors.length === 0, `${scheme} 390 agents.html: no page errors ${log.errors.join("; ")}`);
+    await context.close();
+  }
 }
 
 await browser.close();
