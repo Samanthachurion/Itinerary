@@ -23,4 +23,11 @@ is the test trip for every feature.
 3. **Train or car between cities** (Chiara, Marco, Wren).
 4. **Share a link to a copy** (Vittorio and Bruno: link format and safety; Wren: wording).
 
+5. **Optional sign-in** (built 2026-11-29 and tested with a stand-in Supabase; owner from now on: Livia).
+   Email and password, password reset and Continue with Google; profiles with a `user` / `super_admin` role.
+   Next: the user sets up Supabase and Google Cloud (`docs/setup-supabase-auth.md`). New sign-in text is in
+   `i18n.js` (keys starting with `auth`), ready for the Spanish/English switch (step 1).
+6. **Later, if wanted:** keep a signed-in person's trip in their account (needs a `trips` table with RLS;
+   Vittorio, Livia, Bruno). Not started: the trip stays on the device today.
+
 Each step ships separately, after QA, so any one can be undone on its own.

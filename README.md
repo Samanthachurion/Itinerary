@@ -32,6 +32,23 @@ and turn on **Maps JavaScript API**, **Geocoding API** and **Places API (New)**
 Restrict the key to your Netlify website address (HTTP referrers) so others can't use it.
 Without a key, addresses are still found (using OpenStreetMap) and listed, but the map is hidden.
 
+## Sign in (optional)
+
+The app works without an account, and your trip is always saved in your browser. Once sign-in is set up, a
+**Sign in** button appears at the top right:
+
+- **Create an account** with your email and a password (at least 8 characters), then click the link in the
+  confirmation email.
+- **Sign in** with email and password, or **Continue with Google**.
+- **Forgot password?** sends a link to choose a new password. Open it in the same browser.
+- **Account** shows who is signed in, with **Sign out**.
+
+Signing in doesn't copy your trip anywhere yet; it stays on this device.
+
+To set it up (Supabase project, the `profiles` table, Google sign-in, and making yourself `super_admin`), follow
+[docs/setup-supabase-auth.md](docs/setup-supabase-auth.md). Use only the Supabase **project URL** and
+**publishable key** in `config.js`, never the secret key. Security rules: [docs/security.md](docs/security.md).
+
 ## Deploy on Netlify
 
 Plain HTML/CSS/JS, no build step. In Netlify, use the repo root as the publish directory and

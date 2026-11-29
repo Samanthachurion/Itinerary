@@ -13,7 +13,46 @@
       <h1>My Italy Itinerary</h1>
       <p class="sub">Add a place and its address. Stops are grouped by city and put in an easy walking order.</p>
     </div>
+    <button id="accountBtn" class="accountBtn" type="button" aria-haspopup="dialog" hidden>Sign in</button>
   </header>
+
+  <!-- Optional sign-in. Shown only when Supabase is set up in config.js (see auth.js). -->
+  <dialog id="authDialog" class="sheet" aria-labelledby="authTitle">
+    <div class="sheetHead">
+      <h2 id="authTitle">Sign in</h2>
+      <form method="dialog"><button id="authClose" class="link closeBtn" aria-label="Close">Close</button></form>
+    </div>
+
+    <div data-view="signIn signUp">
+      <p class="muted">Signing in is optional. Your trip stays saved on this device either way.</p>
+      <button type="button" id="googleBtn" class="googleBtn">Continue with Google</button>
+      <p class="or"><span>or use your email</span></p>
+    </div>
+    <p data-view="forgot" class="muted">Enter the email you signed up with. We'll send you a link to choose a new password.</p>
+
+    <form id="authForm" novalidate>
+      <label data-view="signIn signUp forgot">Email
+        <input id="authEmail" type="email" autocomplete="email" inputmode="email" autocapitalize="off" spellcheck="false" />
+      </label>
+      <label data-view="signIn signUp newPassword">Password
+        <input id="authPassword" type="password" autocomplete="current-password" minlength="8" />
+      </label>
+      <button type="submit" id="authSubmit" class="wide" data-view="signIn signUp forgot newPassword">Sign in</button>
+    </form>
+    <p id="authMsg" class="msg" role="status" aria-live="polite"></p>
+
+    <div class="authLinks">
+      <button type="button" class="link" data-go="forgot" data-view="signIn">Forgot password?</button>
+      <button type="button" class="link" data-go="signUp" data-view="signIn">Create an account</button>
+      <button type="button" class="link" data-go="signIn" data-view="signUp forgot">Back to sign in</button>
+    </div>
+
+    <div data-view="account">
+      <p class="who"><span id="authName"></span> <strong id="authWho"></strong> <span id="authBadge" class="badge" hidden>Admin</span></p>
+      <p class="muted">Your trip is saved on this device. Signing in doesn't copy it anywhere yet.</p>
+      <button type="button" id="signOutBtn" class="wide secondary">Sign out</button>
+    </div>
+  </dialog>
 
   <main class="layout">
     <section class="panel">
@@ -78,5 +117,6 @@
   <script src="i18n.js"></script>
   <script src="store.js"></script>
   <script src="app.js"></script>
+  <script src="auth.js"></script>
 </body>
 </html>

@@ -11,6 +11,8 @@ one left. It also suggests places as you type and imports a pasted Google Maps l
 - Google Maps JavaScript API, Geocoding and Places (New) when a key is set; the free Photon and
   Nominatim searches otherwise.
 - Stops are saved in the browser (`localStorage`).
+- Optional sign-in with Supabase Auth (`auth.js`, `vendor/supabase-js/`, `supabase/migrations/`). Use only the
+  Supabase project URL and publishable key, never the secret key. The app works signed out.
 - Run locally: `python3 -m http.server 8000` in the repo root, then open http://localhost:8000.
 
 ## Decisions and preferences
@@ -38,6 +40,7 @@ The project has a team of expert subagents in `.claude/agents/`, each loaded wit
 | `travel-planner-italy` | Chiara · sonnet | How travelers plan Italy trips |
 | `qa-engineer` | Tess · sonnet | Browser tests; nothing ships without a pass |
 | `netlify-engineer` | Dario · haiku | Deploys, headers, rollbacks, live-site checks |
+| `supabase-auth-engineer` | Livia · opus | Optional sign-in (Supabase Auth), profiles, roles, Row Level Security, token checks |
 
 ### How the team works
 
@@ -59,5 +62,7 @@ The project has a team of expert subagents in `.claude/agents/`, each loaded wit
 
 - Escape every value put into the page with `innerHTML` using `esc()`.
 - Never commit secrets or an unrestricted Google key.
+- Never use the Supabase secret / `service_role` key. Roles come from `public.profiles`; only `super_admin` may
+  use admin features, and every Netlify Function checks the token and role on every request.
 - Small, clear commits. Undo with revert commits; never force-push `main`.
 - Update `README.md` when a user-facing feature changes, and `docs/decisions.md` when a decision is made.

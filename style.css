@@ -116,3 +116,38 @@ textarea:focus { outline: 2px solid var(--green); border-color: transparent; }
 .suggest li:hover, .suggest li.active { background: var(--soft); }
 .suggest strong { font-weight: 600; }
 .suggest span { font-size: .85rem; color: var(--muted); }
+
+/* Optional sign-in (auth.js) */
+.accountBtn {
+  margin-left: auto; flex: none; min-height: 44px; padding: 8px 16px; border-radius: 999px;
+  background: var(--soft); color: var(--text); border: 1px solid var(--line); font-size: .95rem;
+}
+.accountBtn.signedIn { background: var(--card); }
+.sheet {
+  width: min(420px, calc(100vw - 24px)); max-height: calc(100dvh - 24px); overflow-y: auto;
+  padding: 20px; border: 1px solid var(--line); border-radius: 20px;
+  background: var(--card); color: var(--text); box-shadow: 0 24px 60px rgba(0,0,0,.28);
+}
+.sheet::backdrop { background: rgba(0,0,0,.35); backdrop-filter: blur(4px); -webkit-backdrop-filter: blur(4px); }
+.sheetHead { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 6px; }
+.sheetHead h2 { margin: 0; font-size: 1.2rem; }
+.sheet button.link { color: var(--green); min-height: 44px; }
+.sheet .closeBtn { color: var(--muted); }
+.sheet .wide { width: 100%; min-height: 44px; }
+.sheet button.secondary { background: var(--soft); color: var(--text); border: 1px solid var(--line); }
+.googleBtn {
+  width: 100%; min-height: 44px; margin-top: 12px;
+  background: #fff; color: #1f1f1f; border: 1px solid #747775; font-weight: 600;
+}
+.or { display: flex; align-items: center; gap: 10px; color: var(--muted); font-size: .85rem; margin: 14px 0 10px; }
+.or::before, .or::after { content: ""; flex: 1; border-top: 1px solid var(--line); }
+.authLinks { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 4px; }
+.who { overflow-wrap: anywhere; }
+.who #authName:not(:empty)::after { content: " ·"; }
+.badge { display: inline-block; padding: 1px 8px; border-radius: 999px; font-size: .78rem; font-weight: 700; background: var(--soft); color: var(--green); }
+.sheet [hidden], .accountBtn[hidden] { display: none !important; }
+@media (prefers-reduced-motion: no-preference) {
+  .sheet[open] { animation: sheetIn .18s ease-out; }
+  @keyframes sheetIn { from { opacity: 0; transform: translateY(8px) scale(.98); } }
+}
+@media (prefers-contrast: more) { .sheet::backdrop { backdrop-filter: none; -webkit-backdrop-filter: none; background: rgba(0,0,0,.6); } }
