@@ -9,7 +9,7 @@
 </head>
 <body class="page">
   <header class="top glassBar">
-    <a class="home" href="../"><div class="flag" aria-hidden="true"><span></span><span></span><span></span></div><h1>My Italy Itinerary</h1></a>
+    <a class="home" href="../"><div class="flag" aria-hidden="true"><span></span><span></span><span></span></div><span class="brand">My Italy Itinerary</span></a>
     <nav class="topNav" aria-label="Pages">
       <a href="../" data-i18n="navTrip">Trip</a>
       <a href="../how-it-works.html" data-i18n="navHowItWorks">How it works</a>
@@ -21,20 +21,20 @@
     <h1>Setup guide</h1>
     <p class="lead">Step by step: put the app on Netlify, turn on sign-in, and switch on the Agent Console. The trip planner works after step 1; every later step is optional.</p>
 
-    <h2>1. Deploy on Netlify</h2>
+    <h2 id="step-1">1. Deploy on Netlify</h2>
     <ol>
       <li>In Netlify, click <strong>Add new project</strong> &gt; <strong>Import an existing project</strong> and pick the GitHub repository <code>Samanthachurion/Itinerary</code>.</li>
       <li>Leave the build settings as they are. <code>netlify.toml</code> in the repo sets them: the repo root is published as it is (no build step), and the Agent Console's server code is in <code>netlify/functions</code>.</li>
       <li>Click <strong>Deploy</strong>. From now on every commit to <code>main</code> redeploys the site.</li>
     </ol>
 
-    <h2>2. Add a Google Maps key (optional)</h2>
+    <h2 id="step-2">2. Add a Google Maps key (optional)</h2>
     <p>Follow <strong>Google Maps key</strong> in the <a href="https://github.com/Samanthachurion/Itinerary#google-maps-key">README</a>. Restrict the key to <code>https://itineraryit.netlify.app/*</code>.</p>
 
-    <h2>3. Turn on sign-in (needed for the Agent Console)</h2>
+    <h2 id="step-3">3. Turn on sign-in (needed for the Agent Console)</h2>
     <p>Follow <a href="https://github.com/Samanthachurion/Itinerary/blob/main/docs/setup-supabase-auth.md">Set up sign-in</a> (about 30 minutes): create the Supabase project, run the profiles SQL, set the redirect URLs, set up Google, and put the <strong>project URL</strong> and <strong>publishable key</strong> in <code>config.js</code>. Never use the secret key.</p>
 
-    <h2>4. Make yourself super_admin</h2>
+    <h2 id="step-4">4. Make yourself super_admin</h2>
     <ol>
       <li>Sign in to the app once, so your profile exists.</li>
       <li>In Supabase, open <strong>SQL Editor</strong> &gt; <strong>New query</strong> and run, with your own email:
@@ -42,14 +42,14 @@
       <li>Reload the app. <strong>Account</strong> shows an <strong>Admin</strong> label, and an <strong>Agents</strong> link appears at the top.</li>
     </ol>
 
-    <h2>5. Create a Claude API key</h2>
+    <h2 id="step-5">5. Create a Claude API key</h2>
     <ol>
       <li>Sign in to the <a href="https://platform.claude.com/">Claude Console</a> and open <strong>API keys</strong>.</li>
       <li>Create a key named <em>Italy Itinerary console</em> and copy it. You see it only once.</li>
       <li>Set a monthly spend limit for the workspace, so a long chat can never cost more than you expect.</li>
     </ol>
 
-    <h2>6. Create a GitHub token</h2>
+    <h2 id="step-6">6. Create a GitHub token</h2>
     <ol>
       <li>On GitHub, open <strong>Settings</strong> &gt; <strong>Developer settings</strong> &gt; <strong>Personal access tokens</strong> &gt; <strong>Fine-grained tokens</strong> &gt; <strong>Generate new token</strong>.</li>
       <li>Name it <em>Italy Itinerary console</em> and pick an <strong>Expiration</strong> (for example 90 days).</li>
@@ -58,7 +58,7 @@
       <li>Click <strong>Generate token</strong> and copy it.</li>
     </ol>
 
-    <h2>7. Add the environment variables in Netlify</h2>
+    <h2 id="step-7">7. Add the environment variables in Netlify</h2>
     <p>In Netlify: <strong>Project configuration</strong> &gt; <strong>Environment variables</strong> &gt; <strong>Add a variable</strong>. Give each one the <strong>Functions</strong> scope. Mark the Claude key and GitHub token as <strong>Contains secret values</strong>.</p>
     <table>
       <thead><tr><th>Name</th><th>Value</th></tr></thead>
@@ -76,7 +76,7 @@
     </table>
     <p>Then <strong>Deploys</strong> &gt; <strong>Trigger deploy</strong> &gt; <strong>Deploy project</strong>, so the functions pick up the new values.</p>
 
-    <h2>8. Try the Agent Console</h2>
+    <h2 id="step-8">8. Try the Agent Console</h2>
     <ol>
       <li>Open <a href="../agents.html">Agents</a> while signed in as your super_admin account. You see the team.</li>
       <li>Pick an agent, for example Giulia, and ask "What do you do?".</li>
@@ -109,7 +109,8 @@
     </table>
   </main>
   <footer class="foot">
-    <p><a href="../" data-i18n="navTrip">Trip</a> · <a href="../how-it-works.html" data-i18n="navHowItWorks">How it works</a> · <a href="../resources.html" data-i18n="navResources">Resources</a> · <a href="../guide/" data-i18n="navGuide">Setup guide</a> · <a href="https://github.com/Samanthachurion/Itinerary">GitHub</a></p>
+    <p data-i18n="footerDisclaimer">General information, not legal or travel-booking advice. Always check opening hours and tickets on official sites.</p>
+    <p class="footLinks"><a href="../resources.html" data-i18n="navResources">Resources</a> · <a href="../how-it-works.html" data-i18n="navHowItWorks">How it works</a> · <a href="../agents.html" data-i18n="footerAgents">Agent team</a> · <a href="https://github.com/Samanthachurion/Itinerary" target="_blank" rel="noopener noreferrer" aria-label="Source code on GitHub (opens in a new tab)" data-i18n="footerSourceLabel" data-i18n-attr="aria-label"><span data-i18n="footerSource">Source code on GitHub</span> ↗</a></p>
   </footer>
   <script src="../config.js"></script>
   <script src="../i18n.js"></script>

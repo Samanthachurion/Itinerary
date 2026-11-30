@@ -286,6 +286,9 @@ const STRINGS = {
     footerAgents: "Agent team",
     footerSource: "Source code on GitHub",
     footerNewTab: "(opens in a new tab)",
+    footerSourceLabel: "Source code on GitHub (opens in a new tab)",
+    consoleContinueSetup: "Continue setup",
+    consoleNoFunctions: "The site's server functions aren't answering yet. Deploy the site on Netlify, then press Check again.",
     howMeetTeam: "Meet the team that builds this app",
   },
 
@@ -454,6 +457,9 @@ const STRINGS = {
     consoleUnchangedLines: ({ n }) => `${n} línea${n === 1 ? "" : "s"} sin cambios`,
     footerDisclaimer: "Información general, no asesoramiento legal ni de reservas de viaje. Comprueba siempre los horarios y las entradas en los sitios oficiales.",
     footerAgents: "Equipo de agentes", footerSource: "Código fuente en GitHub", footerNewTab: "(se abre en una pestaña nueva)",
+    footerSourceLabel: "Código fuente en GitHub (se abre en una pestaña nueva)",
+    consoleContinueSetup: "Seguir con la configuración",
+    consoleNoFunctions: "Las funciones del servidor del sitio aún no responden. Publica el sitio en Netlify y pulsa Comprobar de nuevo.",
     howMeetTeam: "Conoce al equipo que construye esta app",
   },
 };

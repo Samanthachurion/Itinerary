@@ -4,6 +4,8 @@
 // - every failed send says why (Netlify 504 page, text/plain 500, empty 200, Supabase down) and what to do next;
 // - Supabase down on the server isn't shown as signed out; a broken % in the address doesn't stop the page.
 // The full browser suite is knowledge/qa-engineer/examples/05-agent-console.mjs and 06-console-independent-qa.mjs.
+// Updated 2026-11-30 for the team console: rows are .agentRow (not .agentCard .chatBtn), the old gate is now the
+// "Get your team ready" checklist (#setupChecklist), and with no agent in the address the page opens the team.
 import { serveConsole, startStubs } from "../../_tools/console-stubs.mjs";
 import { playwright, ok, done } from "../../_tools/app.mjs";
 
@@ -40,7 +42,8 @@ async function adminPage(hash = "") {
   await page.keyboard.press("Escape");
   return { context, page, errors };
 }
-const openAgent = (page, id) => page.click(`.agentCard[data-agent='${id}'] .chatBtn`);
+const openAgent = (page, id) => page.click(`.agentRow[data-agent='${id}']`);
+const ready = (page) => page.waitForFunction(() => document.querySelector("#setupChecklist").hidden && document.querySelector(".agentRow"), null, { timeout: 15000 });
 const bubbles = (page, sel) => page.$$eval("#log " + sel, (b) => b.map((x) => x.textContent));
 async function askAndWait(page, text) {
   const n = (await bubbles(page, ".bubble.agent, .bubble.err")).length;
@@ -52,7 +55,7 @@ async function askAndWait(page, text) {
 // ---- 1. A pending reply locks only its own chat; Cancel gives the text back ----
 {
   const { context, page, errors } = await adminPage();
-  await page.waitForSelector(".agentCard");
+  await ready(page);
   await openAgent(page, "qa-engineer");
   await page.fill("#msgInput", "please hang"); await page.click("#sendBtn");
   await page.waitForFunction(() => document.querySelector("#chatStatus").textContent.includes("Tess"));
@@ -124,14 +127,15 @@ async function askAndWait(page, text) {
   // ---- 3. Supabase down on the server: a reason, not "signed out" ----
   stubs.faults.supabase = 500;
   const t = await askAndWait(page, "hello");
-  ok(/Can't reach sign-in right now/.test(t) && await page.isHidden("#gate") && (await page.inputValue("#msgInput")) === "hello", "Supabase down while chatting: plain reason, still in the console, text kept");
+  ok(/Can't reach sign-in right now/.test(t) && await page.isHidden("#setupChecklist") && (await page.inputValue("#msgInput")) === "hello", "Supabase down while chatting: plain reason, still in the console, text kept");
   await page.fill("#msgInput", "");
   await page.reload();
-  await page.waitForFunction(() => document.querySelector("#gateTitle").textContent && !document.querySelector("#gateTitle").textContent.includes("Loading"), null, { timeout: 15000 });
-  ok(/Can't reach sign-in/.test(await page.textContent("#gateText")) && await page.locator("#gateActions button").count() === 1, "Supabase down on load: 'Can't reach sign-in' with Try again (not the sign-in gate)");
+  const step3 = "#setupSteps .step[data-step='3']";
+  await page.waitForFunction((s) => /Can't reach sign-in/.test(document.querySelector(s)?.textContent || ""), step3, { timeout: 15000 });
+  ok(await page.locator(step3 + " button").count() === 1 && await page.isVisible("#setupChecklist"), "Supabase down on load: step 3 says 'Can't reach sign-in' with Check again (not 'sign in')");
   stubs.faults.supabase = null;
-  await page.click("#gateActions button");
-  await page.waitForSelector(".agentCard");
+  await page.click(step3 + " button");
+  await ready(page);
   ok(true, "Supabase back: Try again opens the console");
   ok(errors.length === 0, "no page errors " + errors.join("; "));
   await context.close();
@@ -140,8 +144,8 @@ async function askAndWait(page, text) {
 // ---- 4. A broken % escape in the address ----
 {
   const { context, page, errors } = await adminPage("#%E0%A4%A");
-  const loaded = await page.waitForSelector(".agentCard", { timeout: 8000 }).then(() => true, () => false);
-  ok(loaded && (await page.textContent("#chatTitle")) === "Giulia" && errors.length === 0, "agents.html#%E0%A4%A: the console loads and falls back to Giulia " + errors.join("; "));
+  const loaded = await ready(page).then(() => true, () => false);
+  ok(loaded && (await page.textContent("#chatTitle")) === "Ask the whole team" && errors.length === 0, "agents.html#%E0%A4%A: the console loads and falls back to the team " + errors.join("; "));
   await context.close();
 }
 

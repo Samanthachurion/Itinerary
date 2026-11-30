@@ -9,7 +9,7 @@
 </head>
 <body class="page">
   <header class="top glassBar">
-    <a class="home" href="./"><div class="flag" aria-hidden="true"><span></span><span></span><span></span></div><h1>My Italy Itinerary</h1></a>
+    <a class="home" href="./"><div class="flag" aria-hidden="true"><span></span><span></span><span></span></div><span class="brand">My Italy Itinerary</span></a>
     <nav class="topNav" aria-label="Pages">
       <a href="./" data-i18n="navTrip">Trip</a>
       <a href="how-it-works.html" data-i18n="navHowItWorks">How it works</a>
@@ -61,42 +61,100 @@
       <h1 id="consoleTitle" data-i18n="consoleTitle">Agents</h1>
       <p data-i18n="consoleIntro">Chat with the team that builds this app. Changes they suggest are saved to GitHub only when you approve them.</p>
     </div>
-
-    <!-- One of these states shows at a time (console.js). -->
-    <section id="gate" class="card gate" aria-live="polite">
-      <h2 id="gateTitle">Loading the team…</h2>
-      <p id="gateText"></p>
-      <div class="actions" id="gateActions"></div>
-    </section>
-
     <div id="setupBanner" class="banner warn" role="status" hidden></div>
 
-    <div id="consoleBody" class="consoleBody" hidden>
-      <section class="team" aria-labelledby="teamTitle">
-        <h2 id="teamTitle" data-i18n="consoleTeam">The team</h2>
-        <div id="agentList" class="team"></div>
-      </section>
+    <!-- The team is public (from /team.json); chat opens only for a super_admin (every /api/ call is checked on the server). -->
+    <div id="consoleBody" class="consoleBody">
+      <nav id="teamPreview" class="team" aria-labelledby="teamName">
+        <a class="sr skipLink" href="#msgInput" data-i18n="consoleSkipToBox">Skip to the message box</a>
+        <div class="teamHead">
+          <h2 id="teamName" data-i18n="consoleTeamName">Italy Itinerary team</h2>
+          <p id="teamTagline" class="teamTagline"></p>
+        </div>
+        <div id="setupCompact" class="setupCompact" hidden>
+          <div><strong data-i18n="consoleReadyTitle">Get your team ready</strong> <span id="setupCompactCount"></span></div>
+          <button type="button" id="continueSetupBtn" data-i18n="consoleContinueSetup">Continue setup</button>
+        </div>
+        <a id="teamAsk" href="#team" data-agent="team">
+          <span class="avatar" data-color="purple" aria-hidden="true">G</span>
+          <span class="agentMain">
+            <span class="agentLine"><span class="agentName" data-i18n="consoleTeamTitle">Ask the whole team</span><span class="chip opus">opus</span><span class="rowStatus" hidden></span></span>
+            <p class="agentRole" id="teamAskRole"></p>
+          </span>
+        </a>
+        <div id="agentList" class="agentList" aria-live="polite"></div>
+      </nav>
 
       <section id="chat" class="chat" aria-labelledby="chatTitle">
         <div class="chatHead">
           <button type="button" id="backBtn" class="ghost backBtn">‹ <span data-i18n="consoleBack">Team</span></button>
-          <h2 id="chatTitle"></h2>
+          <span id="chatAvatar" class="avatar" data-color="purple" aria-hidden="true"></span>
+          <h2 id="chatTitle" tabindex="-1"></h2>
           <span id="chatModel" class="chip"></span>
           <button type="button" id="newChatBtn" class="ghost" data-i18n="consoleNewChat">New chat</button>
         </div>
+        <p id="chatRole" class="chatRole"></p>
+        <div id="voiceBar" class="voiceBar" hidden>
+          <span class="switchRow">
+            <span id="readAloudLabel" data-i18n="consoleReadAloud">Read answers aloud</span>
+            <button type="button" id="readAloud" class="switch" role="switch" aria-checked="false" aria-labelledby="readAloudLabel" aria-describedby="readAloudHint"></button>
+          </span>
+          <span id="voiceLine" class="voiceLine" hidden><span id="voiceName"></span> <button type="button" id="changeVoiceBtn" class="linkBtn" data-i18n="consoleChangeVoice">Change voice</button></span>
+          <p id="readAloudHint" class="switchHint" data-i18n="consoleReadAloudHint">Uses your browser's voice. If you use a screen reader, you can leave this off.</p>
+        </div>
+        <details id="about" class="about" hidden><summary id="aboutTitle"></summary><div id="aboutBody"></div></details>
+
+        <section id="setupChecklist" aria-labelledby="setupTitle" hidden>
+          <h2 id="setupTitle" tabindex="-1" data-i18n="consoleReadyTitle">Get your team ready</h2>
+          <p id="setupCount" class="checkCount"></p>
+          <p id="setupIntro" data-i18n="consoleReadyIntro">Everyone can meet the team. Only the site owner can chat with them. If that's you, here's what's left.</p>
+          <ol id="setupSteps"></ol>
+        </section>
+
         <div id="log" class="log" role="log" aria-live="polite"></div>
         <p id="chatStatus" class="status" role="status"></p>
         <form id="composer" class="composer">
+          <button type="button" id="micBtn" aria-pressed="false" hidden></button>
           <label><span id="msgLabel" class="sr"></span>
-            <textarea id="msgInput" rows="1" placeholder="Ask a question or describe a change" data-i18n="consolePlaceholder" data-i18n-attr="placeholder"></textarea>
+            <textarea id="msgInput" rows="1" aria-describedby="keyHint lockedNote"></textarea>
           </label>
-          <button type="submit" id="sendBtn" data-i18n="consoleSend">Send</button>
+          <span class="composerSlot">
+            <button type="submit" id="sendBtn" data-i18n="consoleSend">Send</button>
+            <button type="button" id="cancelBtn" class="secondary" hidden data-i18n="consoleCancel">Cancel</button>
+          </span>
         </form>
+        <p id="keyHint" class="composerHint" hidden data-i18n="consoleHintKeys">Enter to send, Shift+Enter for a new line</p>
+        <p id="lockedNote" class="lockedNote" hidden data-i18n="consoleLockedNote">Finish the steps above to start chatting. Tap Send to jump to the next one.</p>
       </section>
     </div>
+
+    <!-- Read aloud: choose a voice (voice.js lists the browser's voices). -->
+    <dialog id="voiceDialog" class="sheet" aria-labelledby="voiceTitle">
+      <div class="sheetHead">
+        <h2 id="voiceTitle" data-i18n="consoleVoiceTitle">Choose a voice</h2>
+      </div>
+      <div id="voiceList"></div>
+      <p class="muted" data-i18n="consoleVoicePrivacy">Voices marked online may send the text to the browser's maker to be spoken.</p>
+      <form method="dialog"><button id="voiceDone" class="wide" data-i18n="consoleVoiceDone">Done</button></form>
+    </dialog>
+    <!-- Dictation: asked once, before the first use. -->
+    <dialog id="micDialog" class="sheet" aria-labelledby="micTitle">
+      <div class="sheetHead"><h2 id="micTitle" data-i18n="consoleMicPrivacyTitle">Dictate with your voice?</h2></div>
+      <p data-i18n="consoleMicPrivacy">Your browser turns your voice into text, and some browsers send the audio to their maker's servers to do it. Nothing reaches this app until you press Send.</p>
+      <div class="actions">
+        <button type="button" id="micCancel" class="secondary" data-i18n="consoleCancel">Cancel</button>
+        <button type="button" id="micStart" data-i18n="consoleMicStart">Start dictating</button>
+      </div>
+    </dialog>
   </main>
+  <footer class="foot">
+    <p data-i18n="footerDisclaimer">General information, not legal or travel-booking advice. Always check opening hours and tickets on official sites.</p>
+    <p class="footLinks"><a href="resources.html" data-i18n="navResources">Resources</a> · <a href="how-it-works.html" data-i18n="navHowItWorks">How it works</a> · <a href="agents.html" data-i18n="footerAgents">Agent team</a> · <a href="https://github.com/Samanthachurion/Itinerary" target="_blank" rel="noopener noreferrer" aria-label="Source code on GitHub (opens in a new tab)" data-i18n="footerSourceLabel" data-i18n-attr="aria-label"><span data-i18n="footerSource">Source code on GitHub</span> ↗</a></p>
+  </footer>
   <script src="config.js"></script>
   <script src="i18n.js"></script>
+  <script src="store.js"></script>
+  <script src="voice.js"></script>
   <script src="auth.js"></script>
   <script src="console.js"></script>
 </body>

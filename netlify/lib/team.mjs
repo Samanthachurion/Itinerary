@@ -29,7 +29,7 @@ export function teamKey(s) {
 }
 
 export function sealTeam(data, key, now = Date.now()) {
-  const payload = Buffer.from(JSON.stringify({ v: 1, id: randomUUID(), created: now, exp: now + LIMITS.ttlMs, ...data })).toString("base64url");
+  const payload = Buffer.from(JSON.stringify({ ...data, v: 1, id: randomUUID(), created: now, exp: now + LIMITS.ttlMs })).toString("base64url");
   return { payload, sig: createHmac("sha256", key).update(payload).digest("base64url") };
 }
 

@@ -2,7 +2,7 @@
 // - Supabase Auth + profiles (GET /supabase/auth/v1/user, GET /supabase/rest/v1/profiles), with RLS (own row only)
 // - the Claude Messages API (POST /claude/v1/messages), scripted by keywords in the last user message
 //   (the whole word "slow" answers after `slowMs`; "hang" never answers until the caller gives up).
-//   Team mode ("Ask the whole team", see teamReply below) has its own keywords: "hang:<agent-id>" / "slow:<agent-id>"
+//   Team mode ("Ask the whole team", see teamReply below) has its own keywords: "stuck:<agent-id>" (never answers) / "late:<agent-id>" (answers after slowMs)
 //   for one expert, "nopick", "solo", "bigdecision", "evilpick", "inject", "longanswer", "readfirst", "readloop", "tryproposal".
 // - the GitHub REST API for one repo (contents, git refs, commits, trees), in memory
 // Also: serveConsole() serves the app and routes /api/* to the real functions in netlify/functions.
@@ -142,8 +142,8 @@ function scriptedReply(req, slowMs) {
   const body = team || scriptedBody(req);
   const last = [...req.messages].reverse().find((m) => m.role === "user" && typeof m.content === "string")?.content.toLowerCase() || "";
   const who = (req.system?.[0]?.text || "").match(/You are \S+ \(`([^`]+)`\)/)?.[1] || "";
-  if (/\bhang\b/.test(last) || (who && last.includes("hang:" + who))) return { body, wait: Infinity };
-  if (/\bslow\b/.test(last) || (who && last.includes("slow:" + who))) return { body, wait: slowMs };
+  if (/\bhang\b/.test(last) || (who && last.includes("stuck:" + who))) return { body, wait: Infinity };
+  if (/\bslow\b/.test(last) || (who && last.includes("late:" + who))) return { body, wait: slowMs };
   return { body, wait: 0 };
 }
 

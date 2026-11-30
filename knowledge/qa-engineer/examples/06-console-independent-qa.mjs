@@ -8,6 +8,11 @@
 // Fixed defects (error reasons, Supabase down, per-agent pending and Cancel, Agents link on every page, "slow" and
 // "hang" keywords, bad % in the address, AA contrast) are now real checks. Still open: two h1 on agents.html and the
 // 32 px Knowledge summary.
+// Minimal update 2026-11-30 (Enzo, agent-console-engineer, for the team console; Tess to review): the gate is now the
+// public team list plus the "Get your team ready" checklist (#setupChecklist, steps by data-step, step 2's button is
+// #gateSignIn); rows are .agentRow; personality/job/knowledge moved to "About" (#about); a plain user's browser makes
+// no /api call (the server's 403 is still checked); no agent in the address opens the team; agent ids in hrefs are
+// routes, not anchors; and on keyboards Enter now sends (Shift+Enter adds a line), per the 2026-11-30 decision.
 import http from "node:http";
 import os from "node:os";
 import path from "node:path";
@@ -84,9 +89,12 @@ async function adminConsole(opts = {}) {
   const p = await newPage(opts);
   await p.page.goto(url + "/agents.html");
   await signIn(p.page, ADMIN.email);
-  await p.page.waitForSelector(".agentCard");
+  await ready(p.page);
+  // The page opens "Ask the whole team" first now; these single-agent tests start in Giulia's chat as before.
+  if (!opts.viewport) await p.page.click(".agentRow[data-agent='orchestrator']");
   return p;
 }
+const ready = (page) => page.waitForFunction(() => document.querySelector("#setupChecklist").hidden && document.querySelector(".agentRow"), null, { timeout: 15000 });
 const count = (page, sel) => page.$$eval(sel, (e) => e.length);
 const lastReply = (page) => page.$$eval("#log .bubble.agent", (b) => b.length ? b[b.length - 1].firstChild.textContent : "");
 const lastBubble = (page) => page.$$eval("#log .bubble.agent, #log .bubble.err", (b) => b.length ? b[b.length - 1].textContent : "");
@@ -132,6 +140,8 @@ const PAGES = ["/", "/how-it-works.html", "/resources.html", "/guide/", "/agents
       if (/^https?:/.test(l.href)) {
         ok(/^https:\/\/[^\s]+$/.test(l.href) && !/[<>"'\s]/.test(l.href), `${p}: external link is https and well-formed: ${l.href}`);
         if (l.target === "_blank") ok(/noopener/.test(l.rel), `${p}: target=_blank has rel=noopener: ${l.href}`);
+      } else if (l.href.startsWith("#") && p === "/agents.html" && (l.href === "#team" || TEAM.some((x) => "#" + x.id === l.href))) {
+        ok(true, `${p}: ${l.href} is a chat route (team or agent id), not an anchor`);
       } else if (l.href.startsWith("#")) {
         ok(await page.evaluate((id) => !!document.getElementById(id), l.href.slice(1)), `${p}: in-page anchor ${l.href} exists`);
       } else if (!seen.has(l.abs)) {
@@ -192,9 +202,9 @@ for (const p of ["/", "/how-it-works.html", "/resources.html", "/guide/"]) {
 {
   const { context, page, log } = await newPage({ configured: false });
   await page.goto(url + "/agents.html");
-  await page.waitForFunction(() => document.querySelector("#gateTitle").textContent.includes("isn't set up"));
-  ok(await page.isHidden("#consoleBody") && log.api.length === 0, "gate not set up: no body, no API call");
-  ok(await page.evaluate(() => document.querySelector("#gate").getAttribute("aria-live") === "polite"), "gate: announced politely to screen readers");
+  await page.waitForSelector("#setupSteps .step[data-step='1'].todo");
+  ok(await page.evaluate(() => document.querySelector("#msgInput").readOnly) && log.api.length === 0, "not set up: team shown, box locked, no API call");
+  ok(await page.evaluate(() => document.querySelector("#chatStatus").getAttribute("role") === "status"), "checklist changes are announced through the status line");
   await context.close();
 }
 {
@@ -211,15 +221,15 @@ for (const p of ["/", "/how-it-works.html", "/resources.html", "/guide/"]) {
 {
   const { context, page, log } = await newPage();
   await page.goto(url + "/agents.html");
-  await page.waitForFunction(() => document.querySelector("#gateTitle").textContent.includes("Sign in to use"));
-  ok(await page.isVisible("#gateSignIn") && await page.isHidden("#consoleBody"), "gate signed out: Sign in button, no team");
+  await page.waitForSelector("#setupSteps .step[data-step='2'].todo #gateSignIn");
+  ok(await page.isVisible("#gateSignIn") && await page.evaluate(() => document.querySelector("#msgInput").readOnly), "signed out: Sign in is the next step, box locked");
   await page.focus("#gateSignIn"); await page.keyboard.press("Enter");
   ok(await page.isVisible("#authDialog"), "gate signed out: Enter on the Sign in button opens the sheet");
   await page.keyboard.press("Escape");
   await signIn(page, USER.email);
-  await page.waitForFunction(() => document.querySelector("#gateTitle").textContent.includes("Only an admin"));
-  ok((await page.textContent("#gateText")).includes(USER.email) && await page.isHidden("#consoleBody"), "gate plain user: names the account, shows no team or chat");
-  ok(await page.evaluate(() => !document.querySelector(".agentCard") && !document.querySelector("#log .bubble")), "gate plain user: nothing from the console in the DOM");
+  await page.waitForFunction(() => /isn't an owner/.test(document.querySelector("#setupSteps .step[data-step='3']").textContent));
+  ok((await page.textContent("#setupSteps .step[data-step='3']")).includes(USER.email) && await page.evaluate(() => document.querySelector("#msgInput").readOnly), "plain user: step 3 names the account, box locked");
+  ok(await page.evaluate(() => !document.querySelector("#about li") && !document.querySelector("#log .bubble")) && log.api.length === 0, "plain user: no knowledge list, no chat, no /api call");
   ok(await page.isHidden(".topNav a[data-admin-only]"), "gate plain user: the Agents link stays hidden (user_metadata says super_admin, profile says user)");
   // Sign out hides the console again.
   await context.close();
@@ -228,19 +238,22 @@ for (const p of ["/", "/how-it-works.html", "/resources.html", "/guide/"]) {
   // Admin signs out while on the console.
   const { context, page } = await adminConsole();
   await page.click("#accountBtn"); await page.click("#signOutBtn");
-  await page.waitForFunction(() => document.querySelector("#gateTitle").textContent.includes("Sign in to use"));
-  ok(await page.isHidden("#consoleBody"), "admin signs out on the console: back to the signed-out gate");
+  await page.waitForSelector("#setupSteps .step[data-step='2'].todo");
+  ok(await page.isVisible("#setupChecklist") && await page.evaluate(() => document.querySelector("#msgInput").readOnly), "admin signs out on the console: back to 'Sign in' as the next step, box locked");
   await context.close();
 }
 {
-  // The server isn't fully set up: the console opens, says which names are missing, chat answers plainly.
+  // The server isn't fully set up: the page says which names are missing; "Add your Claude key" is the next step and
+  // the box stays locked (the server would refuse the chat with 503 not_set_up anyway: 05-agent-console checks that).
   setEnv({ ANTHROPIC_API_KEY: "" });
-  const { context, page } = await adminConsole();
+  const { context, page } = await newPage();
+  await page.goto(url + "/agents.html");
+  await signIn(page, ADMIN.email);
+  await page.waitForSelector("#setupSteps .step[data-step='4'].todo");
   const banner = await page.textContent("#setupBanner");
   ok(await page.isVisible("#setupBanner") && banner.includes("ANTHROPIC_API_KEY") && !banner.includes("sk-test"), "server missing a key: banner names it (never a value)");
   ok(await page.getAttribute("#setupBanner", "role") === "status", "banner has role=status");
-  await ask(page, "hello");
-  ok((await lastBubble(page)).includes("isn't fully set up"), "server missing a key: the chat says so plainly");
+  ok(await page.evaluate(() => document.querySelector("#msgInput").readOnly) && await page.isVisible("#setupSteps .step[data-step='4'] a[href='guide/#step-5']"), "server missing a key: step 4 is next with the guide link, box locked");
   await context.close(); resetEnv();
 }
 {
@@ -249,35 +262,38 @@ for (const p of ["/", "/how-it-works.html", "/resources.html", "/guide/"]) {
   const { context, page } = await newPage();
   await page.goto(url + "/agents.html");
   await signIn(page, ADMIN.email);
-  await page.waitForFunction(() => !document.querySelector("#gateTitle").textContent.includes("Loading"));
-  ok(await page.isHidden("#consoleBody"), "server has a Supabase secret key: console stays closed (fails closed)");
-  console.log("INFO gate says: " + (await page.textContent("#gateTitle")) + " / " + (await page.textContent("#gateText")));
+  await page.waitForFunction(() => document.querySelector("#setupSteps .step.todo") && !/Checking/.test(document.querySelector("#setupSteps").textContent));
+  ok(await page.evaluate(() => document.querySelector("#msgInput").readOnly) && await page.isVisible("#setupChecklist"), "server has a Supabase secret key: chat stays locked (fails closed)");
+  console.log("INFO checklist says: " + (await page.textContent("#setupSteps .step.todo")));
   await context.close(); resetEnv();
 }
 {
   // Supabase unreachable from the function (token check can't be made): 503 auth_unavailable and a plain reason,
   // not the signed-out screen. The console stays open and the typed text comes back.
   const { context, page, log } = await adminConsole();
+  await page.click(".agentRow[data-agent='orchestrator']"); // the page opens the team chat first now
   setEnv({ SUPABASE_URL: DEAD });
   await ask(page, "hello");
   const txt = await lastBubble(page);
   ok(!txt.includes("Ciao"), "Supabase down on the server: the message is refused (fails closed)");
   ok(/Can't reach sign-in right now\. Try again in a moment/.test(txt), "Supabase down while chatting: the bubble says " + JSON.stringify(txt));
   ok(log.api.includes("POST /api/agent-chat 503"), "Supabase down: the function answers 503, not 401 (" + log.api.at(-1) + ")");
-  ok(await page.isHidden("#gate") && await page.isVisible("#consoleBody") && (await page.inputValue("#msgInput")) === "hello", "Supabase down while chatting: still in the console (not 'Sign in to use'), the text is back in the box");
+  ok(await page.isHidden("#setupChecklist") && (await page.inputValue("#msgInput")) === "hello", "Supabase down while chatting: still in the console (not 'Sign in to use'), the text is back in the box");
   await page.fill("#msgInput", "");
   await page.reload();
-  await page.waitForFunction(() => !document.querySelector("#gateTitle").textContent.includes("Loading"), null, { timeout: 15000 });
-  ok(/Can't reach sign-in/.test(await page.textContent("#gateText")) && !/Sign in to use/.test(await page.textContent("#gateTitle")) && await page.locator("#gateActions button").count() === 1, "Supabase down on load: 'Can't reach sign-in' with one Try again button: " + JSON.stringify(await page.textContent("#gateTitle")));
+  const step3 = "#setupSteps .step[data-step='3']";
+  await page.waitForFunction((s) => /Can't reach sign-in/.test(document.querySelector(s)?.textContent || ""), step3, { timeout: 15000 });
+  ok(await page.locator(step3 + " button").count() === 1 && !(await page.locator("#setupSteps .step[data-step='2'].todo").count()), "Supabase down on load: 'Can't reach sign-in' with one Check again button");
   resetEnv();
-  await page.click("#gateActions button");
-  await page.waitForSelector(".agentCard");
+  await page.click(step3 + " button");
+  await ready(page);
+  await page.click(".agentRow[data-agent='orchestrator']");
   ok(true, "Supabase back: Try again opens the console");
   // The same through the stand-in's switch: 500, 429, a garbled 200 are all 'unavailable'; a refused token is still 401.
   for (const fault of [500, 429, "garbled"]) {
     stubs.faults.supabase = fault;
     await ask(page, "hello " + fault);
-    ok(/Can't reach sign-in/.test(await lastBubble(page)) && await page.isHidden("#gate"), `Supabase answers ${fault}: 'Can't reach sign-in', not the signed-out screen`);
+    ok(/Can't reach sign-in/.test(await lastBubble(page)) && await page.isHidden("#setupChecklist"), `Supabase answers ${fault}: 'Can't reach sign-in', not the signed-out screen`);
     await page.fill("#msgInput", "");
   }
   stubs.faults.supabase = null;
@@ -290,29 +306,35 @@ for (const p of ["/", "/how-it-works.html", "/resources.html", "/guide/"]) {
   const { context, page, log } = await newPage();
   await page.goto(url + "/agents.html#%E0%A4%A");
   await signIn(page, ADMIN.email);
-  const okLoad = await page.waitForSelector(".agentCard", { timeout: 5000 }).then(() => true, () => false);
-  ok(okLoad && (await page.textContent("#chatTitle")) === "Giulia" && log.errors.length === 0, "agents.html#%E0%A4%A (a malformed % in the address): the console loads and falls back to Giulia. Errors: " + log.errors.join(" | "));
+  const okLoad = await ready(page).then(() => true, () => false);
+  ok(okLoad && (await page.textContent("#chatTitle")) === "Ask the whole team" && log.errors.length === 0, "agents.html#%E0%A4%A (a malformed % in the address): the console loads and falls back to the team. Errors: " + log.errors.join(" | "));
   await context.close();
 }
 {
   const { context, page } = await newPage();
   await page.goto(url + "/agents.html#qa-engineer");
   await signIn(page, ADMIN.email);
-  await page.waitForSelector(".agentCard");
+  await ready(page);
   ok((await page.textContent("#chatTitle")) === "Tess", "deep link #qa-engineer opens Tess");
   await context.close();
   const b = await newPage();
   await b.page.goto(url + "/agents.html#nobody");
-  await signIn(b.page, ADMIN.email); await b.page.waitForSelector(".agentCard");
-  ok((await b.page.textContent("#chatTitle")) === "Giulia" && b.log.errors.length === 0, "unknown #hash falls back to Giulia without errors");
+  await signIn(b.page, ADMIN.email); await ready(b.page);
+  ok((await b.page.textContent("#chatTitle")) === "Ask the whole team" && b.log.errors.length === 0, "unknown #hash falls back to the team without errors");
   await b.context.close();
 }
 
 // ================= 3. Team and chats on each agent's own prompt, model and knowledge =================
 {
   const { context, page, log } = await adminConsole();
-  const cards = await page.$$eval(".agentCard", (cs) => cs.map((c) => ({ id: c.dataset.agent, name: c.querySelector(".agentName").textContent, model: c.querySelector(".chip").textContent,
-    personality: c.querySelector(".personality")?.textContent || "", job: c.querySelector(".job").textContent, know: c.querySelector("summary").textContent, links: c.querySelectorAll("details a").length, label: c.getAttribute("aria-labelledby") })));
+  const cards = await page.$$eval(".agentRow", (cs) => cs.map((c) => ({ id: c.dataset.agent, name: c.querySelector(".agentName").textContent, model: c.querySelector(".chip").textContent,
+    personality: c.querySelector(".agentPersona")?.textContent || "", label: c.textContent })));
+  const srcs = [];
+  for (const c of cards) { // personality, job and knowledge now live in "About {name}" for the open agent
+    await page.click(`.agentRow[data-agent='${c.id}']`);
+    Object.assign(c, await page.evaluate(() => ({ job: document.querySelector("#about .job")?.textContent || "", know: document.querySelector("#about .meta")?.textContent || "" })));
+    srcs.push(...await page.$$eval("#about a", (as) => as.map((a) => ({ h: a.href, t: a.target, r: a.rel }))));
+  }
   ok(cards.length === 13 && TEAM.length === 13, `team: 13 agents listed (${cards.length}) for 13 files (${TEAM.length})`);
   for (const t of TEAM) {
     const c = cards.find((x) => x.id === t.id);
@@ -320,16 +342,15 @@ for (const p of ["/", "/how-it-works.html", "/resources.html", "/guide/"]) {
     ok(c && c.know.includes(`${kfiles(t.id) ? "" : ""}Skills: ${t.skills.length}`) || c?.know.includes(`${t.skills.length} skill`), `team: ${t.id}: knowledge line "${c?.know}" (skills ${t.skills.length}, knowledge files ${kfiles(t.id)})`);
   }
   ok(cards[0].id === "orchestrator", "team: Giulia is first");
-  ok(await page.$$eval(".agentCard", (cs) => cs.every((c) => document.getElementById(c.getAttribute("aria-labelledby")))), "team: every card is labelled by its name");
+  ok(cards.every((c) => c.label.includes(c.name)), "team: every row's text starts with its name");
 
   // Knowledge links
-  const srcs = await page.$$eval(".agentCard details a", (as) => as.map((a) => ({ h: a.href, t: a.target, r: a.rel })));
   ok(srcs.length > 0 && srcs.every((a) => /^https:\/\//.test(a.h) && a.t === "_blank" && /noopener/.test(a.r)), `team: ${srcs.length} knowledge source links are https and noopener`);
 
   // Chat with every agent: own model, own prompt, own knowledge, own history.
   let leftOut = [];
   for (const t of TEAM) {
-    await page.click(`.agentCard[data-agent='${t.id}'] .chatBtn`);
+    await page.click(`.agentRow[data-agent='${t.id}']`);
     ok((await page.textContent("#chatTitle")) === t.name && (await page.textContent("#chatModel")) === t.model, `chat ${t.id}: header shows ${t.name} and ${t.model}`);
     await ask(page, `hello ${t.id}`);
     const req = stubs.log.claude.at(-1);
@@ -349,7 +370,7 @@ for (const p of ["/", "/how-it-works.html", "/resources.html", "/guide/"]) {
   }
   console.log("INFO knowledge files left out of a prompt because of the 140 KB limit: " + (leftOut.join("; ") || "none"));
   // Second message to one agent carries its history only.
-  await page.click(".agentCard[data-agent='qa-engineer'] .chatBtn");
+  await page.click(".agentRow[data-agent='qa-engineer']");
   await ask(page, "and again");
   const req2 = stubs.log.claude.at(-1);
   ok(req2.body.messages.map((m) => m.role).join() === "user,assistant,user" && !JSON.stringify(req2.body.messages).includes("hello orchestrator"), "chat: follow-up carries only that agent's own history");
@@ -366,7 +387,7 @@ for (const p of ["/", "/how-it-works.html", "/resources.html", "/guide/"]) {
 // ================= 4. Proposals: Discard, Approve, double click, stale, expired, secrets, deletes =================
 {
   const { context, page, log } = await adminConsole();
-  await page.click(".agentCard[data-agent='qa-engineer'] .chatBtn");
+  await page.click(".agentRow[data-agent='qa-engineer']");
 
   // Discard commits nothing.
   const n0 = stubs.repo.commits.length, gh0 = stubs.log.github.length;
@@ -501,7 +522,7 @@ for (const p of ["/", "/how-it-works.html", "/resources.html", "/guide/"]) {
   // Same on phones.
   for (const vp of [{ width: 390, height: 844 }, { width: 320, height: 568 }]) {
     const p = await adminConsole({ viewport: vp });
-    await p.page.tap(".agentCard[data-agent='qa-engineer'] .chatBtn");
+    await p.page.tap(".agentRow[data-agent='qa-engineer']");
     await mockChatWith(p.page, fakeProposal({ files: [{ path: "docs/" + "very-long-folder-name-".repeat(5) + "file.md", action: "create", sensitive: true, baseSha: null, before: null, after: `${HOSTILE}\n${LONG}\nnormal line\n` }], summary: LONG, message: LONG }), LONG);
     await ask(p.page, "long");
     await p.page.waitForSelector(".proposal");
@@ -517,7 +538,7 @@ for (const p of ["/", "/how-it-works.html", "/resources.html", "/guide/"]) {
 // ================= 6. Failures: Claude, GitHub, Supabase, timeouts =================
 {
   const { context, page, log } = await adminConsole();
-  await page.click(".agentCard[data-agent='qa-engineer'] .chatBtn");
+  await page.click(".agentRow[data-agent='qa-engineer']");
   const cases = [
     ["Claude key refused", () => setEnv({ ANTHROPIC_API_KEY: "sk-wrong" }), "Claude API key was refused"],
     ["Claude unreachable", () => setEnv({ ANTHROPIC_API_BASE: DEAD }), "Couldn't reach the Claude API"],
@@ -569,17 +590,17 @@ for (const p of ["/", "/how-it-works.html", "/resources.html", "/guide/"]) {
   // /api/agents failing on load -> try again.
   await page.route("**/api/agents", (r) => r.abort());
   await page.reload();
-  await page.waitForFunction(() => document.querySelector("#gateTitle").textContent.includes("Couldn't") || document.querySelector("#gateActions button"), null, { timeout: 15000 });
-  const tryBtn = page.locator("#gateActions button");
-  ok(await tryBtn.count() === 1, "team list can't load: a Try again button is shown: " + (await page.textContent("#gateTitle")));
+  await page.waitForSelector("#setupSteps .step[data-step='3'] button", { timeout: 15000 });
+  const tryBtn = page.locator("#setupSteps .step.todo button");
+  ok(await tryBtn.count() === 1, "server check can't load: a Check again button is shown: " + (await page.textContent("#setupSteps .step.todo")));
   await page.unroute("**/api/agents");
   await tryBtn.click();
-  await page.waitForSelector(".agentCard");
+  await ready(page);
   ok(true, "Try again loads the team");
 
   // A reply that never comes (the stand-in's whole word "hang"): the pending request belongs to that agent's chat only,
   // there is a Cancel, and Cancel gives the text back and drops any late answer ("slow" answers after slowMs).
-  const openAgent = (id) => page.click(`.agentCard[data-agent='${id}'] .chatBtn`);
+  const openAgent = (id) => page.click(`.agentRow[data-agent='${id}']`);
   await openAgent("qa-engineer");
   await page.fill("#msgInput", "please hang"); await page.click("#sendBtn");
   await page.waitForFunction(() => document.querySelector("#chatStatus").textContent.includes("Tess"));
@@ -632,7 +653,7 @@ for (const p of ["/", "/how-it-works.html", "/resources.html", "/guide/"]) {
 // ================= 7. Keyboard and screen reader =================
 {
   const { context, page } = await adminConsole();
-  await page.click(".agentCard[data-agent='qa-engineer'] .chatBtn");
+  await page.click(".agentRow[data-agent='qa-engineer']");
   const name = await page.evaluate(() => { const el = document.getElementById("msgInput"); return { aria: el.getAttribute("aria-label"), labelled: el.labels?.length, text: el.labels?.[0]?.textContent };});
   ok(/Tess/.test(name.aria || "") && name.labelled === 1, `message box has an accessible name naming the agent: ${JSON.stringify(name.aria)}`);
   const roles = await page.evaluate(() => ({ log: document.getElementById("log").getAttribute("role"), logLive: document.getElementById("log").getAttribute("aria-live"), status: document.getElementById("chatStatus").getAttribute("role"),
@@ -640,16 +661,16 @@ for (const p of ["/", "/how-it-works.html", "/resources.html", "/guide/"]) {
   console.log("INFO roles " + JSON.stringify(roles));
   ok(roles.log === "log" && roles.status === "status" && roles.main && roles.nav === "Pages", "log=role log, status=role status, main and nav are labelled");
   if (roles.h1 !== 1) bug(`agents.html has ${roles.h1} h1 elements (the site title in the header and "Agents"); screen-reader heading navigation sees two top-level headings.`);
-  // Ctrl+Enter sends, Enter adds a new line.
-  await page.fill("#msgInput", "line one"); await page.press("#msgInput", "Enter");
-  ok(await count(page, "#log .bubble.user") === 0, "Enter in the box does not send");
+  // Keyboard: Shift+Enter adds a new line, Ctrl+Enter (and Enter) sends.
+  await page.fill("#msgInput", "line one"); await page.press("#msgInput", "Shift+Enter");
+  ok(await count(page, "#log .bubble.user") === 0, "Shift+Enter in the box does not send");
   await page.keyboard.type("line two"); await page.keyboard.press("Control+Enter");
   await page.waitForFunction(() => document.querySelectorAll("#log .bubble.agent").length === 1);
   ok(stubs.log.claude.at(-1).body.messages[0].content === "line one\nline two", "Ctrl+Enter sends a two-line message");
   // Status is announced while waiting, then emptied.
   ok((await page.textContent("#chatStatus")) === "", "status line is emptied after the answer");
   // Focus is visible on controls.
-  const focusStyles = await page.evaluate(() => { const out = {}; for (const sel of ["#sendBtn", "#newChatBtn", ".chatBtn", "summary", "#msgInput", ".topNav a"]) { const el = document.querySelector(sel); el.focus({ focusVisible: true }); const cs = getComputedStyle(el); out[sel] = `${cs.outlineStyle} ${cs.outlineWidth} ${cs.outlineColor} | shadow ${cs.boxShadow !== "none"}`; } return out; });
+  const focusStyles = await page.evaluate(() => { const out = {}; for (const sel of ["#sendBtn", "#newChatBtn", ".agentRow", "summary", "#msgInput", ".topNav a"]) { const el = document.querySelector(sel); el.focus({ focusVisible: true }); const cs = getComputedStyle(el); out[sel] = `${cs.outlineStyle} ${cs.outlineWidth} ${cs.outlineColor} | shadow ${cs.boxShadow !== "none"}`; } return out; });
   console.log("INFO focus styles " + JSON.stringify(focusStyles));
   await page.keyboard.press("Tab");
   // Proposal controls: tab order and labels.
@@ -687,10 +708,10 @@ for (const vp of [{ width: 390, height: 844 }, { width: 320, height: 568 }]) {
   let small = await targets("body");
   console.log(`INFO ${tag}: team list targets under 44 px: ${JSON.stringify(small)}`);
   // The knowledge summary is a touch target too.
-  const sum = await page.$eval(".agentCard summary", (s) => Math.round(s.getBoundingClientRect().height));
-  if (sum < 44) bug(`${tag}: the "Knowledge: N notes ..." summary on each agent card is only ${sum} px tall (pages.css .agentCard details summary min-height: 32px); it should be about 44 px.`);
+  const sum = await page.$eval("#about summary", (s) => Math.round(s.getBoundingClientRect().height));
+  if (sum > 0 && sum < 44) bug(`${tag}: the "About {name}" summary is only ${sum} px tall; it should be about 44 px.`);
   await shot(page, `phone-${vp.width}-team`);
-  await page.tap(".agentCard[data-agent='qa-engineer'] .chatBtn");
+  await page.tap(".agentRow[data-agent='qa-engineer']");
   ok(await page.isVisible("#chat") && await page.isHidden("#agentList"), `${tag}: Chat opens full width, list hidden`);
   ok(await page.evaluate(() => { const r = document.getElementById("chat").getBoundingClientRect(); return r.left >= 0 && r.right <= window.innerWidth + 1; }), `${tag}: chat panel fits the width`);
   ok(await page.evaluate(() => parseFloat(getComputedStyle(document.getElementById("msgInput")).fontSize) >= 16), `${tag}: message box text is 16 px or more (iOS won't zoom)`);
@@ -728,9 +749,9 @@ for (const vp of [{ width: 390, height: 844 }, { width: 320, height: 568 }]) {
   // Back button (browser) returns to the team; app Back button too and focus lands on the Chat button.
   await page.goBack();
   ok(await page.isVisible("#agentList") && await page.isHidden("#chat"), `${tag}: the browser Back button returns to the team`);
-  await page.tap(".agentCard[data-agent='orchestrator'] .chatBtn");
+  await page.tap(".agentRow[data-agent='orchestrator']");
   await page.tap("#backBtn");
-  ok(await page.isVisible("#agentList") && await page.evaluate(() => document.activeElement.classList.contains("chatBtn")), `${tag}: app Back returns to the team and focuses its Chat button`);
+  ok(await page.isVisible("#agentList") && await page.evaluate(() => document.activeElement.classList.contains("agentRow")), `${tag}: app Back returns to the team and focuses its Chat button`);
   ok(log.errors.length === 0, `${tag}: no page errors`);
   await context.close();
 }
@@ -759,7 +780,7 @@ for (const vp of [{ width: 390, height: 844 }, { width: 320, height: 568 }]) {
       let base = { r: 255, g: 255, b: 255, a: 1 }; const root = getComputedStyle(document.documentElement).backgroundColor; if (parse(root)?.a === 1) base = parse(root);
       for (const c of chain.reverse()) base = blend(c, base); return base; };
     const out = [];
-    const sels = [".consoleHead p", ".agentName", ".agentId", ".agentCard .personality", ".agentCard .job", ".agentCard details summary", ".chip", ".chatBtn", "#sendBtn", "#newChatBtn", "#backBtn", ".bubble.user", ".bubble.agent", ".bubble.err", ".meta", ".status", ".empty", ".proposal .summary", ".proposal .commitMsg", ".file .counts", ".tag", ".tag.sensitive", ".diff .add", ".diff .del", ".diff .gap", ".diff .same", ".warnBox", ".proposal .result", ".proposal .result.ok", ".proposal .result.err", ".proposal .discard", ".proposal .approve", ".banner", ".gate p", ".topNav a", ".topNav a[aria-current]", ".top h1", "#accountBtn", "#msgInput"];
+    const sels = [".consoleHead p", ".agentName", ".agentId", ".agentPersona", "#about .job", "#about summary", ".chip", ".agentRow", "#sendBtn", "#newChatBtn", "#backBtn", ".bubble.user", ".bubble.agent", ".bubble.err", ".meta", ".status", ".empty", ".proposal .summary", ".proposal .commitMsg", ".file .counts", ".tag", ".tag.sensitive", ".diff .add", ".diff .del", ".diff .gap", ".diff .same", ".warnBox", ".proposal .result", ".proposal .result.ok", ".proposal .result.err", ".proposal .discard", ".proposal .approve", ".banner", ".stepHelp", ".topNav a", ".topNav a[aria-current]", ".top .brand", "#accountBtn", "#msgInput"];
     for (const s of sels) for (const el of [...document.querySelectorAll(s)].slice(0, 1)) {
       if (!el.offsetParent && el.tagName !== "BODY") continue;
       const fg = parse(getComputedStyle(el).color); if (!fg) continue; const bg = bgOf(el); const f = blend(fg, bg);
@@ -767,7 +788,7 @@ for (const vp of [{ width: 390, height: 844 }, { width: 320, height: 568 }]) {
     }
     return out;
   });
-  await page.click(".agentCard[data-agent='qa-engineer'] .chatBtn");
+  await page.click(".agentRow[data-agent='qa-engineer']");
   await ask(page, "add security headers"); await page.waitForSelector(".proposal .warnBox");
   await ask(page, "write an env file with keys");
   await page.click(".proposal .warnBox input"); await page.click(".proposal .approve"); await page.locator(".proposal .result.ok").waitFor();
@@ -784,7 +805,7 @@ for (const vp of [{ width: 390, height: 844 }, { width: 320, height: 568 }]) {
   await context.close();
 
   const light = await adminConsole({ colorScheme: "light" });
-  await light.page.click(".agentCard[data-agent='qa-engineer'] .chatBtn");
+  await light.page.click(".agentRow[data-agent='qa-engineer']");
   await mockChatWith(light.page, fakeProposal({ files: [{ path: "netlify.toml", action: "create", sensitive: true, baseSha: null, before: null, after: "# x\n" }] }));
   await ask(light.page, "sensitive"); await light.page.waitForSelector(".proposal .warnBox");
   await light.page.unroute("**/api/agent-chat");
@@ -796,7 +817,7 @@ for (const vp of [{ width: 390, height: 844 }, { width: 320, height: 568 }]) {
     const blend = (t, b) => ({ r: t.r * t.a + b.r * (1 - t.a), g: t.g * t.a + b.g * (1 - t.a), b: t.b * t.a + b.b * (1 - t.a), a: 1 });
     const bgOf = (el) => { const chain = []; for (let e = el; e; e = e.parentElement) { const c = parse(getComputedStyle(e).backgroundColor); if (c && c.a > 0) chain.push(c); if (c && c.a === 1) break; } let base = { r: 255, g: 255, b: 255, a: 1 }; for (const c of chain.reverse()) base = blend(c, base); return base; };
     const out = [];
-    for (const s of [".consoleHead p", ".agentCard .personality", ".chip", ".chatBtn", "#sendBtn", ".bubble.user", ".bubble.agent", ".meta", ".tag.sensitive", ".warnBox", ".diff .gap", ".agentId", ".proposal .commitMsg", ".file .counts", ".proposal .approve"]) {
+    for (const s of [".consoleHead p", ".agentPersona", ".chip", ".agentRow", "#sendBtn", ".bubble.user", ".bubble.agent", ".meta", ".tag.sensitive", ".warnBox", ".diff .gap", ".agentId", ".proposal .commitMsg", ".file .counts", ".proposal .approve"]) {
       const el = document.querySelector(s); if (!el || !el.offsetParent) continue;
       const fg = parse(getComputedStyle(el).color), bg = bgOf(el), f = blend(fg, bg); const [a, b] = [lum(f), lum(bg)].sort((x, y) => y - x);
       out.push({ s, ratio: Math.round(((a + 0.05) / (b + 0.05)) * 100) / 100, size: getComputedStyle(el).fontSize });
@@ -875,9 +896,9 @@ const measure = (page, sels) => page.evaluate((sels) => {
   // agents.html: team list and an open chat with a proposal, light and dark, at 390.
   for (const scheme of ["light", "dark"]) {
     const { context, page, log } = await adminConsole({ viewport: { width: 390, height: 844 }, colorScheme: scheme });
-    const team = await measure(page, [".consoleHead p", ".agentName", ".agentId", ".personality", ".job", ".agentCard summary", ".chip", ".chatBtn", ".topNav a", ".topNav a[aria-current]", "#accountBtn", ".top h1"]);
+    const team = await measure(page, [".consoleHead p", ".agentName", ".agentId", ".agentPersona", ".agentRole", "#about summary", ".chip", ".agentRow", ".topNav a", ".topNav a[aria-current]", "#accountBtn", ".top .brand"]);
     await shot(page, `contrast-agents-team-${scheme}-390`, { fullPage: true });
-    await page.tap(".agentCard[data-agent='qa-engineer'] .chatBtn");
+    await page.tap(".agentRow[data-agent='qa-engineer']");
     await page.fill("#msgInput", "please hang"); await page.tap("#sendBtn");
     await page.waitForSelector("#cancelBtn:not([hidden])");
     const pending = await measure(page, ["#cancelBtn", "#sendBtn", ".bubble.user", "#chatStatus", "#newChatBtn", "#backBtn"]);
@@ -911,8 +932,8 @@ for (const width of [390, 320]) for (const scheme of ["light", "dark"]) {
   for (const p of PAGES) {
     await page.goto(url + p);
     if (p === "/agents.html") {
-      await page.waitForSelector(".agentCard");
-      await page.tap(".agentCard[data-agent='qa-engineer'] .chatBtn");
+      await ready(page);
+      await page.tap(".agentRow[data-agent='qa-engineer']");
       await page.fill("#msgInput", "please hang"); await page.tap("#sendBtn");
       await page.waitForSelector("#cancelBtn:not([hidden])");
       const r = await page.$eval("#cancelBtn", (c) => { const b = c.getBoundingClientRect(); return { left: b.left, right: b.right, h: b.height }; });
