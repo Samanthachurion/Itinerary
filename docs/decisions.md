@@ -240,3 +240,15 @@ See `docs/personalization.md` for all of the user's preferences.
   prompts and knowledge contents stay behind `/api/agents`.
 - **Replaces in part:** "The Agents link appears on every page for a signed-in super_admin" (2026-11-29) for the page
   itself, which is now public and read-only; whether the header link shows for everyone is Wren's flow decision.
+
+## 2026-11-30: The Agent team is easy to find; chat stays owner-only
+
+- **Decision:** Every page's footer has an **Agent team** link for everyone. The Agents page always shows the
+  grouped team (a read-only preview from the public `team.json`) and, until chat is available, a friendly
+  "Get your team ready" checklist. The header Agents link stays admin-only. Chat, team answers and Approve stay
+  `super_admin` only, checked on every function call.
+- **Why:** The owner couldn't find the chat: the link only appeared for a signed-in admin, and sign-in isn't set
+  up yet. Names, roles and personalities are already public in the repo.
+- **Also decided:** on keyboards Enter sends and Shift+Enter adds a line (touch devices keep Enter as a new line);
+  team answers are read-only in v1; Vittorio is the stress tester; no "include my trip" option in v1, so no
+  trip data leaves the browser.
