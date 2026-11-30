@@ -12,11 +12,11 @@ export const MAX_FILES = 10, MAX_FILE_BYTES = 200_000, TTL_MS = 30 * 60 * 1000;
 const ALLOWED_EXT = /\.(html|css|js|mjs|md|json|sql|toml|txt|svg|webmanifest)$/;
 const ALLOWED_NAMES = new Set(["_headers", "_redirects"]);
 // Also sensitive: the scripts and page of the console itself (a change could hide later diffs or read the session;
-// store.js and voice.js load on agents.html too), team.json (it goes into every team-mode system prompt),
+// store.js, voice.js and pages.css load on agents.html too; CSS could hide a warning), team.json (it goes into every team-mode system prompt),
 // the service worker (controls every page), and dependency files Netlify installs at deploy (install scripts run
 // before the functions are bundled, so they can change server code).
 const SENSITIVE = [/^netlify\.toml$/, /^_headers$/, /^_redirects$/, /^netlify\//, /^config\.js$/, /^auth\.js$/, /^supabase\//, /^\.claude\//,
-  /^(console|i18n|sw|store|voice)\.js$/, /^agents\.html$/, /^team\.json$/, /(^|\/)(package(-lock)?|deno|bun)\.jsonc?$|(^|\/)(requirements|runtime)\.txt$/];
+  /^(console|i18n|sw|store|voice)\.js$/, /^agents\.html$/, /^pages\.css$/, /^team\.json$/, /(^|\/)(package(-lock)?|deno|bun)\.jsonc?$|(^|\/)(requirements|runtime)\.txt$/];
 
 export function checkPath(p) {
   const bad = (reason) => ({ ok: false, reason });
