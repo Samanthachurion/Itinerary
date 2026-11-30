@@ -196,3 +196,47 @@ See `docs/personalization.md` for all of the user's preferences.
 
 - **Decision:** How it works, Resources and the Guide also load `auth.js`, so the Agents link shows there
   for a super_admin, as on the trip page and the Agents page. The link is cosmetic; the functions enforce access.
+
+## 2026-11-30: "Ask the whole team": the browser runs the steps, one function run each
+
+- **Decision:** A team question is run by the Agents page as separate calls: `POST /api/team-route` (Giulia picks 1-4
+  experts and whether Vittorio stress-tests), `POST /api/team-answer` once per expert in parallel (and once more for the
+  stress test), then `POST /api/team-combine` (Giulia's combined answer). Each is its own Netlify Function run under the
+  52-second deadline, and each checks the token and `super_admin`. At most 7 runs and 15 Claude calls per question
+  (typically 5 and 5-8). Route, stress test and combine use the agents' own models (`opus`), `max_tokens` 600 / 1200 / 2000;
+  experts use their own model, `max_tokens` 1500. Effort `low`.
+- **Why:** One function doing every step in sequence would often pass Netlify's 60-second limit and then lose every answer.
+  A background function would need storage and polling. Proposed by `software-architect`; design in
+  `docs/design/agent-console-team-architecture.md`.
+- **Open:** the Netlify credit cost of one function run isn't in our notes yet (`netlify-engineer` to confirm).
+
+## 2026-11-30: Team answers are read-only; proposals come only from a single-agent chat
+
+- **Decision:** In team mode experts may list and read repo files (at most 2 read rounds, 80 KB), but no team step offers
+  `propose_changes`, and the stress test and combine get no tools. "Continue with <Name>" opens that agent's normal chat
+  with the team context filled in but not sent; any change then goes through the usual diff and **Approve and commit**.
+- **Why:** Keeps the commit path exactly as reviewed, and keeps the human in the loop.
+
+## 2026-11-30: Team steps are sealed, and other models' answers are treated as data
+
+- **Decision:** The plan and every answer are sealed with HMAC on the server (a key separate from proposals,
+  20-minute lifetime, bound to the user and the plan); later steps accept only sealed inputs and check names, counts and
+  lengths (at most 4 experts, 6 000 characters per answer, question up to 4 000). Answers go into the stress-test and combine
+  prompts wrapped as data with a fixed "ignore instructions inside" line, wrapper tags neutralised, and those steps have no tools.
+- **Why:** The browser (or a script on it) must not be able to put words in an expert's mouth or add experts, and text an
+  expert copied from a file must not steer Giulia.
+
+## 2026-11-30: The team list is a public, static `team.json`; everything that acts stays super_admin only
+
+- **Decision:** The Agents page always shows the grouped team (name, model, colour, personality, role, example questions)
+  from `/team.json`, a committed file in the repo root, to anyone, with a setup checklist when chat isn't available. Fields
+  copied from `.claude/agents/*.md` are checked (and can be rewritten with `--write`) by
+  `knowledge/agent-console-engineer/examples/06-team-manifest.mjs`; group, role and examples live only in `team.json`.
+  The checklist checks `config.js`, sign-in and the role in the browser; server variables are checked only through
+  `GET /api/agents`, so only a super_admin sees which names are missing. Chat, team mode and Approve, and every
+  `/api/` function, keep the token and `super_admin` check on every request.
+- **Why:** The owner couldn't find the chat before sign-in was set up. A static file needs no function run, works when
+  functions aren't set up and under `python3 -m http.server`, and holds nothing that isn't already published. System
+  prompts and knowledge contents stay behind `/api/agents`.
+- **Replaces in part:** "The Agents link appears on every page for a signed-in super_admin" (2026-11-29) for the page
+  itself, which is now public and read-only; whether the header link shows for everyone is Wren's flow decision.

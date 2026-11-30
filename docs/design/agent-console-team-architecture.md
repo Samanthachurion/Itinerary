@@ -143,36 +143,52 @@ who said what.**
 
 The page runs one team question at a time; experts still answer in parallel inside it.
 
-## 4. Agent metadata: `netlify/lib/agent-groups.json`
+## 4. Agent metadata and the public team list: `team.json`
 
-**Decision:** a JSON file next to `agent-models.json`, imported the same way (`with { type: "json" }`, inlined by the
-bundler, so `netlify.toml` doesn't change). `listAgents()` merges it into each agent; `GET /api/agents` returns the new
-fields and the group order.
+**Decision (revised 2026-11-30 after the owner's new input, see section 6):** one committed, public, static file
+**`team.json` in the repo root** (served as `/team.json`). It holds everything the page needs to *show* the team, for
+anyone, with no sign-in and no function run. Server code imports the same file (`import TEAM from "../../team.json" with
+{ type: "json" }`, inlined by the bundler like `agent-models.json`, so `netlify.toml` doesn't change). It can't live in
+`netlify/lib/`: the site answers `/netlify/*` with 404.
 
 ```json
 {
-  "note": "Groups, short roles and example questions for the Agent Console. One entry per file in .claude/agents/.",
+  "note": "The team as the Agents page shows it. One entry per .claude/agents/*.md; checked by 06-team-manifest.mjs.",
   "groups": [{ "id": "lead", "label": "consoleGroupLead" }, { "id": "build", "label": "consoleGroupBuild" }],
-  "agents": {
-    "orchestrator": { "group": "lead", "role": "Runs the team", "examples": ["Plan the Spanish switch", "What should we build next?"] }
-  }
+  "agents": [
+    { "id": "orchestrator", "name": "Giulia", "model": "opus", "color": "purple",
+      "personality": "Calm, decisive conductor. …", "description": "Runs the Italy Itinerary expert team. …",
+      "group": "lead", "role": "Runs the team", "examples": ["Plan the Spanish switch", "What should we build next?"] }
+  ]
 }
 ```
 
-- **Avatar colour:** use the existing `color:` frontmatter field. It is a real Claude Code field (red, blue, green, yellow,
-  purple, orange, pink, cyan) and `listAgents()` already returns it, so nothing is duplicated. Eight colours for 13 agents
-  means some repeat; the avatar shows the first name's initial too.
-- **Group labels** are `i18n.js` keys (words the page shows); **role** (up to 60 characters) and **examples** (2-3, up to
-  120 characters each) are strings in the JSON. If the Spanish switch needs them later, a value may become `{ "en", "es" }`
-  and the console falls back to `en`.
-- **Missing entry degrades:** an agent without an entry goes into an "Other" group with its description and no examples.
-  Unknown ids in the JSON are ignored. The routing roster uses the same role and examples, so good examples also improve routing.
-- **Why not frontmatter:** Claude Code ignores unknown fields, and our validator would pass, but `claude plugin validate`
-  isn't guaranteed to stay quiet, the server's small `parseFrontmatter()` can't safely hold questions with colons and quotes,
-  and it mixes console page content into Claude Code's config. **Why not parsing `docs/agent-brains.md`:** a Markdown table is
-  for people; parsing it is fragile and the meta-agent validator already checks that table for other things.
-- Keeping it in step: `meta-agent` adds a check to `knowledge/meta-agent/examples/02-validate-files.mjs` (every agent has
-  an entry with a known group, role and 2-3 examples; no extra ids) and a line to `docs/expert-roster.md`'s "adding an agent" steps.
+- **Two kinds of field.** *Copied* fields (`id`, `name`, `model`, `color`, `personality`, `description`) come from each
+  `.claude/agents/<id>.md`, read exactly as `summarize()` in `netlify/lib/agents.mjs` reads them today. *Own* fields
+  (`group`, `role`, `examples`) exist only here. Order of `agents` is the display order (orchestrator first).
+- **In sync with no build step:** a new runnable example, `knowledge/agent-console-engineer/examples/06-team-manifest.mjs`,
+  rebuilds the copied fields from the agent files with the server's own `parseFrontmatter()` and fails, naming the field, if
+  `team.json` differs; it also checks every agent has an entry, a known group, a role (up to 60 characters) and 2-3 examples
+  (up to 120 characters each), and that there are no extra ids. Run with `--write`, it rewrites only the copied fields and
+  keeps the own fields: a hand-run helper, not a build step (nothing runs on Netlify). `bash knowledge/run-examples.sh`
+  runs it, so QA catches drift; `meta-agent`'s validator calls the same check (or Ada adds the same lines).
+- **What is not in it:** system prompts, skill text, knowledge file contents or titles, the model API ids, setup state.
+  Those stay behind `GET /api/agents` (super_admin), which merges `team.json` with the knowledge list and skills as now.
+  The agent files are published on the site anyway, so nothing in `team.json` is new to the public; it is just tidier.
+- **Avatar colour:** the existing `color:` frontmatter field (a real Claude Code field: red, blue, green, yellow, purple,
+  orange, pink, cyan), copied. Eight colours for 13 agents means repeats; the avatar shows the first name's initial too.
+- **Group labels** are `i18n.js` keys; **role** and **examples** are English strings. For the Spanish switch a value may
+  become `{ "en", "es" }` and the page falls back to `en`.
+- **Missing or broken file degrades:** if `/team.json` can't load or parse, the page says the team list couldn't load and,
+  for a super_admin, still uses `/api/agents`. An agent missing from `team.json` goes into an "Other" group on the server side.
+- **The routing roster** uses the same role and examples, so good examples improve Giulia's picks.
+- **Why not frontmatter fields:** Claude Code ignores unknown fields and our validator would pass, but `claude plugin
+  validate` isn't guaranteed to stay quiet, the server's small `parseFrontmatter()` can't safely hold questions with colons
+  and quotes, and the browser can't read `.claude/agents/` without a file list anyway. **Why not parsing
+  `docs/agent-brains.md`:** a Markdown table is for people; parsing it is fragile.
+- **Why not a public `/api/team` endpoint:** every visit would be a function run (Free-plan credits, and a paused account
+  means no list), it fails when functions aren't deployed or set up, which is exactly when the checklist is needed, and it
+  doesn't run under `python3 -m http.server`. A static file has none of these problems.
 
 Proposed groups (Wren may rename): **Lead** (orchestrator, software-architect, meta-agent), **Build** (maps-places-integration,
 mobile-pwa, agent-console-engineer, supabase-auth-engineer, netlify-engineer), **Design** (ux-designer-apple-hig,
@@ -187,13 +203,14 @@ ui-designer-apple-liquid-glass), **Trip know-how** (travel-planner-italy), **Saf
 | `netlify/lib/run-agent.mjs` (new) | The tool loop moved out of `agent-chat.mjs`: `runAgent({ s, sys, messages, tools, runTool, maxRounds, softMs, hardMs, finalNoTools })` returning `{ texts, notes, usage }`. No behaviour change for chat. |
 | `netlify/functions/agent-chat.mjs` | Use `runAgent`; same limits, tools, response. Existing tests (`03-functions-with-stubs.mjs`, QA `05-agent-console.mjs`) must pass unchanged. |
 | `netlify/lib/claude.mjs` | Optional `toolChoice` parameter (forced `pick_experts`; `none` for the final expert round). |
-| `netlify/lib/agents.mjs` | `systemPrompt(id, { mode: "chat" | "team" })`: team mode swaps `CONSOLE_NOTE` for a `TEAM_NOTE` (read-only, short answer, no proposals, "say which agent should take this forward"). `listAgents()` merges `agent-groups.json`. A `roster()` helper for routing. |
+| `netlify/lib/agents.mjs` | `systemPrompt(id, { mode: "chat" | "team" })`: team mode swaps `CONSOLE_NOTE` for a `TEAM_NOTE` (read-only, short answer, no proposals, "say which agent should take this forward"). `listAgents()` merges `team.json` (own fields). A `roster()` helper for routing. |
 | `netlify/lib/team.mjs` (new) | Limits, team key, `sealTeam` / `openTeam`, plan and answer validation, tag neutralising, route / review / combine prompt builders. |
-| `netlify/lib/agent-groups.json` (new) | Initial content, wording from Wren's note. |
+| `team.json` (new, repo root) | Initial content: copied fields from the agent files, own fields with Wren's wording. |
+| `knowledge/agent-console-engineer/examples/06-team-manifest.mjs` (new) | The sync check with `--write` (section 4). |
 | `netlify/functions/team-route.mjs`, `team-answer.mjs`, `team-combine.mjs` (new) | As in sections 1-3; each starts with `requireRole()` and `missing()`, like the others. `team-answer` needs `claude` and `github`; route and combine need only `claude`. |
 | `netlify/functions/agents.mjs` | Return `group`, `role`, `examples` per agent and `groups`. |
-| `console.js` | Grouped team list, example-question buttons, the team run (plan, parallel answers with one `AbortController` each, review, combine, retry combine, "Continue with"), read-aloud and mic wiring through `window.Voice` if present. Still `textContent` only. If it grows past ~700 lines, split later, not now. |
-| `agents.html` | Team-mode markup with the ids and classes below; `<script src="voice.js">` before `console.js`. |
+| `console.js` | Always load `/team.json` and show the grouped list read-only (section 6); the setup checklist; for a super_admin, `/api/agents` as today. Then: grouped team list with chat buttons, example-question buttons, the team run (plan, parallel answers with one `AbortController` each, review, combine, retry combine, "Continue with"), read-aloud and mic wiring through `window.Voice` if present. Still `textContent` only. If it grows past ~700 lines, split later, not now. |
+| `agents.html` | Team list and checklist outside the admin gate (`#teamPreview`, `#setupChecklist`); team-mode markup with the ids and classes below; `<script src="voice.js">` before `console.js`. |
 | `i18n.js` | All new `console…` keys, including the voice ones (`voice.js` holds no words). |
 | `knowledge/agent-console-engineer/examples/05-team-functions.mjs` (new) | The three functions with stand-ins: guard on every call, seals, tampering, wrong user, expired plan, 5th expert, oversized answer, injected closing tag. |
 | `README.md` | Agent Console section: team mode, its cost in runs, speech privacy line. |
@@ -203,11 +220,14 @@ ui-designer-apple-liquid-glass), **Trip know-how** (travel-planner-italy), **Saf
 - New `voice.js` (plain script, no words, no `innerHTML`) exposing:
   `window.Voice = { canSpeak, canListen, speak(text, lang, { onEnd }), stopSpeaking(), listen(lang, { onText, onEnd, onError }), stopListening() }`.
   `onError` gets a code (`denied`, `no-speech`, `network`, `unsupported`), and `console.js` maps it to words.
-- Rules: hide (not disable) the buttons when unsupported (Firefox has no `SpeechRecognition`); the mic fills the composer and
+- Rules: feature-detect `window.SpeechRecognition || window.webkitSpeechRecognition` and hide (not disable) the buttons
+  when missing (support varies: prefixed in Safari, Firefox only from 160, per `knowledge/mobile-pwa/docs/mdn-web-speech-api.md`);
+  start both only from a tap; the mic fills the composer and
   **never sends**; stop speaking when the chat changes or a new answer starts; speak only text already on screen; use the
   page language (`en`/`es`); split long answers into sentences for Safari's speech length quirks if your research confirms them.
-- Research notes go in `knowledge/mobile-pwa/docs/` with sources, including where recognition audio goes (in Chrome it is
-  sent to a server), for the README privacy line.
+- Research notes: `knowledge/mobile-pwa/docs/mdn-web-speech-api.md` (already there). The README and the page say that
+  dictation may send audio to the browser maker's service. When `_headers` is added it must allow `microphone=(self)` on
+  the console pages; a site-wide `microphone=()` would block dictation.
 - Test it on an iPhone and Android phone in the console (with the stand-ins).
 
 ### Sable (`ui-designer-apple-liquid-glass`): `pages.css` only
@@ -215,7 +235,7 @@ ui-designer-apple-liquid-glass), **Trip know-how** (travel-planner-italy), **Saf
 Styles for this class and id contract (Enzo uses exactly these names; change them only through the orchestrator):
 `#teamAsk` (the "Ask the whole team" entry), `.agentGroup` + `.agentGroup > h3`, `.avatar` with `data-color="<color>"`,
 `.agentRole`, `.examples`, `.exampleBtn`, `#teamRun`, `.teamStep` with `.pending` / `.done` / `.failed`, `.expertAnswer`,
-`.reviewAnswer`, `.combined`, `.handoffBtn`, `#micBtn` with `.listening`, `.speakBtn` with `.speaking`. Dark mode and
+`.reviewAnswer`, `.combined`, `.handoffBtn`, `#teamPreview`, `#setupChecklist` with `.step` and `.done` / `.todo` / `.unknown`, `#micBtn` with `.listening`, `.speakBtn` with `.speaking`. Dark mode and
 under-820px layout; 44 px touch targets; motion off under `prefers-reduced-motion`.
 
 ### Tess (`qa-engineer`): tests
@@ -224,15 +244,57 @@ under-820px layout; 44 px touch targets; motion off under `prefers-reduced-motio
   with 3 experts plus stress test; one expert failing; cancel mid-run; owner pick without Giulia; a tampered answer
   refused by combine; "Continue with" fills but doesn't send; grouped list with a missing metadata entry; read-aloud and
   mic buttons hidden when the APIs are absent; no `innerHTML`; and the existing `05-agent-console.mjs` still passing.
+- Public preview (section 6): signed out with empty `config.js`, the grouped list shows from `/team.json`, no `/api/` request
+  is made, and the checklist shows step 1 to do and server steps as "unknown"; signed in as a `user`, chat stays hidden and
+  `/api/agent-chat`, `/api/team-*` and `/api/agent-commit` return 403; as super_admin with a missing variable, the checklist
+  names it; `/team.json` missing gives a plain message, not a blank page.
 - Run `bash knowledge/run-examples.sh`.
 
 Order: Enzo, Nico, Sable and Ada can start at once (the contracts above are enough). Tess writes the test in parallel and
 runs it when Enzo's part lands. Bruno reviews after Enzo, before QA's final pass.
 
-## 6. Decision records
+## 6. A public, read-only Agents page with a setup checklist
+
+The owner couldn't find the chat: the Agents page shows nothing until a super_admin is signed in, and sign-in isn't set
+up yet. Wren designs the friendly page; this section fixes where its data comes from.
+
+### The team list for everyone
+
+- `agents.html` always fetches `/team.json` (same origin, static, no token) and shows the grouped list: names, models,
+  roles, personalities, example questions. Read-only: no chat buttons, example questions are plain text (for a super_admin
+  they become buttons that fill the composer).
+- A signed-out visitor never calls `/api/` at all, so browsing the page costs no function runs.
+- A super_admin additionally gets `/api/agents` (knowledge list, skills, setup state), as today.
+
+### The setup checklist: what is checked where
+
+| Step | How the page knows | Who sees the result |
+|---|---|---|
+| 1. Sign-in set up in `config.js` | `window.SUPABASE_URL` and `window.SUPABASE_PUBLISHABLE_KEY` are non-empty and `ItineraryAuth.configured` is true (`failed` = library didn't load) | everyone (both values are public by design) |
+| 2. Signed in | `ItineraryAuth.user` | everyone |
+| 3. Your account is super_admin | `ItineraryAuth.role === "super_admin"` (display only; the server decides) | the signed-in person, about themselves |
+| 4. Functions deployed and server variables set (`SUPABASE_URL`, `SUPABASE_PUBLISHABLE_KEY`, `ANTHROPIC_API_KEY`, `GITHUB_TOKEN`, `GITHUB_REPO`) | `GET /api/agents`: 404 = functions not deployed; 503 `not_set_up` = Supabase vars missing on Netlify; 200 with `setup.missing` = which of the others are missing (names only, as today) | **super_admin only** |
+| 5. Ready to chat | step 4 returned 200 with nothing missing | super_admin only |
+
+- Before step 3 passes, steps 4-5 show as **"checked after you sign in as the admin"** (unknown), never as done or missing.
+  So the page tells a visitor nothing about the server that isn't already public, and nobody but the admin learns whether
+  the Claude key or GitHub token is set.
+- No new endpoint and no public status check. `/api/agents` already reports missing variable **names, never values**, and
+  only after the token and role check. A signed-in non-admin calling it gets 403, as today.
+- Each step links to the matching step in `guide/index.html`.
+
+### What stays locked
+
+Unchanged and binding: `/api/agents`, `/api/agent-chat`, `/api/agent-commit` and the new `/api/team-route`, `/api/team-answer`,
+`/api/team-combine` all run `requireRole()` (token verified with Supabase Auth, role read from `profiles` as the user,
+`super_admin` only, fail closed) on **every** request. The public list and the checklist are display only; showing or
+hiding chat in the page is cosmetic.
+
+## 7. Decision records
 
 Added to `docs/decisions.md`, dated 2026-11-30: the browser runs the team steps; team answers are read-only; team steps are
-sealed and model output is treated as data; agent groups live in `netlify/lib/agent-groups.json`.
+sealed and model output is treated as data; the team list is a public static `team.json` and the Agents page shows it,
+with a setup checklist, to everyone, while every function stays super_admin only.
 
 ## Open points
 
