@@ -57,10 +57,27 @@ To set it up (Supabase project, the `profiles` table, Google sign-in, and making
 - **Resources** (`resources.html`): every link the project relies on (this repo, the live site,
   https://mcp-api.netlify.app/, the setup guide, and the official docs for each service).
 - **Setup guide** (`guide/`): step by step, from deploying to switching on the Agent Console.
-- **Agents** (`agents.html`): the Agent Console, for `super_admin` accounts only. Its link appears in the header once
-  you're signed in as one.
+- **Agents** (`agents.html`): the agent team and the Agent Console. Anyone can open it from the **Agent team** link in
+  every page's footer and see the team; only a `super_admin` can chat. The header link appears once you're signed in as one.
 
 ## Agent Console (admins only)
+
+**Finding it:** click **Agent team** in the footer of any page. Everyone sees the team, grouped like Coordination,
+Trips & places, Design, Engineering and Safety & release (from the public `team.json`). Until chat is ready, the page
+shows a **Get your team ready** checklist: sign-in set up, signed in, you're the admin, Claude key added, GitHub token
+added. Each step links to the guide and ticks itself when done; then the message box unlocks.
+
+**Ask the whole team:** the pinned card at the top. Giulia (the orchestrator) picks 2–4 experts, they answer in
+parallel, Vittorio stress-tests big decisions, and Giulia combines it all into one answer (you can also pick the experts
+yourself). Team answers can't change files: use **Ask {name} directly** to continue with one agent, who can then
+propose a change for you to approve. A team question uses about 5 (at most 7) function runs and several Claude calls,
+so it costs more than a single chat; each step stays under Netlify's 60-second limit.
+
+**Voice:** **Read answers aloud** (off by default) reads the final answer with a voice you choose in **Change voice**.
+The microphone button lets you dictate your question; it never sends by itself. In some browsers (e.g. Chrome) dictation
+sends your voice to the browser maker's speech service. The mic is hidden where the browser can't dictate.
+
+**On keyboards** Enter sends and Shift+Enter adds a line; on phones Enter adds a line.
 
 The **Agents** page lists every agent in `.claude/agents/` with its name, model, personality and knowledge. Pick one
 and chat: each agent answers with its own instructions, the skills it preloads, its own `knowledge/<agent>/` folder and
