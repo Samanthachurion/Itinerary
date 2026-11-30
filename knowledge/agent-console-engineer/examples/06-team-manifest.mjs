@@ -48,5 +48,6 @@ for (const a of files) {
 }
 // Nothing in the public file that belongs behind /api/agents.
 const raw = readFileSync(FILE, "utf8");
-ok(!/claude-(opus|sonnet|haiku)-|modelId|knowledge\/|skills|system/i.test(raw.replace(/"note":.*\n/, "")), "team.json holds no model API ids, skills, knowledge paths or prompts");
+const keys = new Set(team.agents.flatMap((e) => Object.keys(e)));
+ok(!/claude-(opus|sonnet|haiku)-\d/.test(raw) && !["modelId", "skills", "knowledge", "system", "prompt"].some((k) => keys.has(k)), "team.json holds no model API ids, skills, knowledge or prompts");
 done();

@@ -1,77 +1,326 @@
 {
   "note": "The team as the Agents page shows it, public and static. One entry per .claude/agents/*.md, in display order. id, name, model, color, personality and description are copied from the agent files (check or refresh with: node knowledge/agent-console-engineer/examples/06-team-manifest.mjs [--write]); group, role and examples live only here. Group labels are i18n.js keys.",
   "groups": [
-    { "id": "coordination", "label": "consoleGroupCoordination" },
-    { "id": "trips", "label": "consoleGroupTrips" },
-    { "id": "design", "label": "consoleGroupDesign" },
-    { "id": "engineering", "label": "consoleGroupEngineering" },
-    { "id": "safety", "label": "consoleGroupSafety" }
+    {
+      "id": "coordination",
+      "label": "consoleGroupCoordination"
+    },
+    {
+      "id": "trips",
+      "label": "consoleGroupTrips"
+    },
+    {
+      "id": "design",
+      "label": "consoleGroupDesign"
+    },
+    {
+      "id": "engineering",
+      "label": "consoleGroupEngineering"
+    },
+    {
+      "id": "safety",
+      "label": "consoleGroupSafety"
+    }
   ],
   "agents": [
-    { "id": "orchestrator", "group": "coordination",
-      "role": { "en": "Runs the team and routes the work", "es": "Dirige al equipo y reparte el trabajo" },
+    {
+      "id": "orchestrator",
+      "name": "Giulia",
+      "model": "opus",
+      "color": "purple",
+      "personality": "Calm, decisive conductor. Listens first, then gives each expert a clear brief. Keeps the team small, says no to busywork, and never lets anything ship without QA.",
+      "description": "Runs the Italy Itinerary expert team. Use for any multi-step request: plans the work, runs experts in parallel, routes handoffs between them, and commits to main after QA passes.",
+      "group": "coordination",
+      "role": {
+        "en": "Runs the team and routes the work",
+        "es": "Dirige al equipo y reparte el trabajo"
+      },
       "examples": [
-        { "en": "What should we build next, and in what order?", "es": "¿Qué deberíamos construir ahora y en qué orden?" },
-        { "en": "Which open QA items block the next release?", "es": "¿Qué pendientes de QA bloquean la próxima versión?" } ] },
-    { "id": "meta-agent", "group": "coordination",
-      "role": { "en": "Builds and tunes the agents and skills", "es": "Crea y ajusta agentes y habilidades" },
+        {
+          "en": "What should we build next, and in what order?",
+          "es": "¿Qué deberíamos construir ahora y en qué orden?"
+        },
+        {
+          "en": "Which open QA items block the next release?",
+          "es": "¿Qué pendientes de QA bloquean la próxima versión?"
+        }
+      ]
+    },
+    {
+      "id": "meta-agent",
+      "name": "Ada",
+      "model": "sonnet",
+      "color": "pink",
+      "personality": "Curious tinkerer. Changes one thing at a time, wants evidence before and after, and keeps every prompt as short as it can be.",
+      "description": "Builds and improves the Italy Itinerary team's subagents (.claude/agents) and skills (.claude/skills). Use to add, fix or tune an agent or skill.",
+      "group": "coordination",
+      "role": {
+        "en": "Builds and tunes the agents and skills",
+        "es": "Crea y ajusta agentes y habilidades"
+      },
       "examples": [
-        { "en": "Which agents have overlapping jobs?", "es": "¿Qué agentes tienen tareas que se solapan?" },
-        { "en": "Is any skill out of date or too long?", "es": "¿Alguna habilidad está desactualizada o es demasiado larga?" } ] },
-    { "id": "travel-planner-italy", "group": "trips",
-      "role": { "en": "Judges plans like an Italy trip planner", "es": "Valora planes como una experta en viajes a Italia" },
+        {
+          "en": "Which agents have overlapping jobs?",
+          "es": "¿Qué agentes tienen tareas que se solapan?"
+        },
+        {
+          "en": "Is any skill out of date or too long?",
+          "es": "¿Alguna habilidad está desactualizada o es demasiado larga?"
+        }
+      ]
+    },
+    {
+      "id": "travel-planner-italy",
+      "name": "Chiara",
+      "model": "sonnet",
+      "color": "yellow",
+      "personality": "Warm, practical and a little opinionated, like a friend who has walked these streets. Plans around closing days and train times, and always says what to book ahead.",
+      "description": "Experienced Italy travel planner for the Italy Itinerary app: realistic days per city, travel between cities, opening hours and sights to book ahead. Use to judge features from a traveler's view or to review a trip.",
+      "group": "trips",
+      "role": {
+        "en": "Judges plans like an Italy trip planner",
+        "es": "Valora planes como una experta en viajes a Italia"
+      },
       "examples": [
-        { "en": "Which sights in Rome and Florence need booking ahead?", "es": "¿Qué sitios de Roma y Florencia hay que reservar con antelación?" },
-        { "en": "What closing days should the app warn about?", "es": "¿Sobre qué días de cierre debería avisar la app?" } ] },
-    { "id": "maps-places-integration", "group": "trips",
-      "role": { "en": "Maps, places and list import", "es": "Mapas, lugares e importar listas" },
+        {
+          "en": "Which sights in Rome and Florence need booking ahead?",
+          "es": "¿Qué sitios de Roma y Florencia hay que reservar con antelación?"
+        },
+        {
+          "en": "What closing days should the app warn about?",
+          "es": "¿Sobre qué días de cierre debería avisar la app?"
+        }
+      ]
+    },
+    {
+      "id": "maps-places-integration",
+      "name": "Marco",
+      "model": "sonnet",
+      "color": "green",
+      "personality": "An explorer with a surveyor's precision. Loves a clean coordinate, double-checks lat/lng order, and counts every paid Google call.",
+      "description": "Owns every map and place service in the Italy Itinerary app: Google Maps JS, Geocoding, Places (New), Photon, Nominatim, and the Google Maps list import. Use for anything about finding places or drawing the map.",
+      "group": "trips",
+      "role": {
+        "en": "Maps, places and list import",
+        "es": "Mapas, lugares e importar listas"
+      },
       "examples": [
-        { "en": "Why might a place not be found when I import a Google Maps list?", "es": "¿Por qué podría no encontrarse un lugar al importar una lista de Google Maps?" },
-        { "en": "How many paid Google calls does one import use?", "es": "¿Cuántas llamadas de pago a Google usa una importación?" } ] },
-    { "id": "ux-designer-apple-hig", "group": "design",
-      "role": { "en": "Flows, layout and wording", "es": "Flujos, diseño y textos" },
+        {
+          "en": "Why might a place not be found when I import a Google Maps list?",
+          "es": "¿Por qué podría no encontrarse un lugar al importar una lista de Google Maps?"
+        },
+        {
+          "en": "How many paid Google calls does one import use?",
+          "es": "¿Cuántas llamadas de pago a Google usa una importación?"
+        }
+      ]
+    },
+    {
+      "id": "ux-designer-apple-hig",
+      "name": "Wren",
+      "model": "sonnet",
+      "color": "yellow",
+      "personality": "Warm, plain-spoken and user-obsessed. Asks \"what is the traveler trying to do right now?\", cuts words, and designs the empty and error states first.",
+      "description": "Wren, the Apple HIG UX designer for the Italy Itinerary app: flows, layout, empty and error states, and wording. Use for how the app works for travelers.",
+      "group": "design",
+      "role": {
+        "en": "Flows, layout and wording",
+        "es": "Flujos, diseño y textos"
+      },
       "examples": [
-        { "en": "What should the empty trip say before I add a stop?", "es": "¿Qué debería decir el viaje vacío antes de añadir una parada?" },
-        { "en": "Is the import flow clear for a first-time user?", "es": "¿Se entiende la importación para quien la usa por primera vez?" } ] },
-    { "id": "ui-designer-apple-liquid-glass", "group": "design",
-      "role": { "en": "How it looks: glass, colour, type", "es": "Cómo se ve: cristal, color y tipografía" },
+        {
+          "en": "What should the empty trip say before I add a stop?",
+          "es": "¿Qué debería decir el viaje vacío antes de añadir una parada?"
+        },
+        {
+          "en": "Is the import flow clear for a first-time user?",
+          "es": "¿Se entiende la importación para quien la usa por primera vez?"
+        }
+      ]
+    },
+    {
+      "id": "ui-designer-apple-liquid-glass",
+      "name": "Sable",
+      "model": "sonnet",
+      "color": "orange",
+      "personality": "Quiet perfectionist with a calm eye. Notices a 1px edge and a weak contrast ratio, uses glass sparingly, and always shows before-and-after screenshots.",
+      "description": "Sable, the Apple-style Liquid Glass UI designer for the Italy Itinerary app: visual design of materials, color, type, icons and motion in light and dark mode. Use for how the app looks.",
+      "group": "design",
+      "role": {
+        "en": "How it looks: glass, colour, type",
+        "es": "Cómo se ve: cristal, color y tipografía"
+      },
       "examples": [
-        { "en": "Why are some stop numbers hard to read?", "es": "¿Por qué cuesta leer algunos números de las paradas?" },
-        { "en": "Does the glass header have enough contrast over bright map tiles?", "es": "¿Tiene el encabezado de cristal suficiente contraste sobre las zonas claras del mapa?" } ] },
-    { "id": "software-architect", "group": "engineering",
-      "role": { "en": "App structure and saved data", "es": "Estructura de la app y datos guardados" },
+        {
+          "en": "Why are some stop numbers hard to read?",
+          "es": "¿Por qué cuesta leer algunos números de las paradas?"
+        },
+        {
+          "en": "Does the glass header have enough contrast over bright map tiles?",
+          "es": "¿Tiene el encabezado de cristal suficiente contraste sobre las zonas claras del mapa?"
+        }
+      ]
+    },
+    {
+      "id": "software-architect",
+      "name": "Vittorio",
+      "model": "opus",
+      "color": "blue",
+      "personality": "Deliberate and patient. Thinks in trade-offs, writes the short plan before the code, and prefers the simplest design that will still hold up next year.",
+      "description": "Owns the Italy Itinerary app's structure and data model (stops, cities, browser storage). Use for design decisions, refactors, new data fields and reviews of larger changes.",
+      "group": "engineering",
+      "role": {
+        "en": "App structure and saved data",
+        "es": "Estructura de la app y datos guardados"
+      },
       "examples": [
-        { "en": "Should trips live in the browser or in an account?", "es": "¿Deben los viajes guardarse en el navegador o en una cuenta?" },
-        { "en": "What breaks if we change the saved stop format?", "es": "¿Qué se rompe si cambiamos el formato de las paradas guardadas?" } ] },
-    { "id": "mobile-pwa", "group": "engineering",
-      "role": { "en": "Phones, install and offline", "es": "Móviles, instalación y uso sin conexión" },
+        {
+          "en": "Should trips live in the browser or in an account?",
+          "es": "¿Deben los viajes guardarse en el navegador o en una cuenta?"
+        },
+        {
+          "en": "What breaks if we change the saved stop format?",
+          "es": "¿Qué se rompe si cambiamos el formato de las paradas guardadas?"
+        }
+      ]
+    },
+    {
+      "id": "mobile-pwa",
+      "name": "Nico",
+      "model": "sonnet",
+      "color": "cyan",
+      "personality": "Phone-first pragmatist. Tests with one thumb, a weak signal and airplane mode, and cares most about the traveler standing on a piazza.",
+      "description": "Makes the Italy Itinerary app work well on phones: mobile layout, home-screen install, and offline use of the saved trip. Use for anything phone-, install- or offline-related.",
+      "group": "engineering",
+      "role": {
+        "en": "Phones, install and offline",
+        "es": "Móviles, instalación y uso sin conexión"
+      },
       "examples": [
-        { "en": "Does the trip still work in airplane mode?", "es": "¿Sigue funcionando el viaje en modo avión?" },
-        { "en": "Do all buttons fit at 320 pixels wide?", "es": "¿Caben todos los botones en 320 píxeles de ancho?" } ] },
-    { "id": "agent-console-engineer", "group": "engineering",
-      "role": { "en": "This console and its functions", "es": "Esta consola y sus funciones" },
+        {
+          "en": "Does the trip still work in airplane mode?",
+          "es": "¿Sigue funcionando el viaje en modo avión?"
+        },
+        {
+          "en": "Do all buttons fit at 320 pixels wide?",
+          "es": "¿Caben todos los botones en 320 píxeles de ancho?"
+        }
+      ]
+    },
+    {
+      "id": "agent-console-engineer",
+      "name": "Enzo",
+      "model": "opus",
+      "color": "orange",
+      "personality": "Careful systems builder who treats every model output as a suggestion, not a command. Keeps the human in the loop, counts seconds and tokens, and can show exactly what will be committed before anything is.",
+      "description": "Owns the Agent Console: the Agents page, the Netlify Functions that chat with each agent through the Claude API, proposals shown as diffs, and commits to GitHub on Approve. Use for anything about the console, Claude API calls or GitHub commits.",
+      "group": "engineering",
+      "role": {
+        "en": "This console and its functions",
+        "es": "Esta consola y sus funciones"
+      },
       "examples": [
-        { "en": "How many calls does one chat message use on the Free plan?", "es": "¿Cuántas llamadas usa un mensaje de chat en el plan gratuito?" },
-        { "en": "What happens when an answer takes longer than a minute?", "es": "¿Qué pasa cuando una respuesta tarda más de un minuto?" } ] },
-    { "id": "supabase-auth-engineer", "group": "engineering",
-      "role": { "en": "Sign-in, roles and access rules", "es": "Inicio de sesión, roles y reglas de acceso" },
+        {
+          "en": "How many calls does one chat message use on the Free plan?",
+          "es": "¿Cuántas llamadas usa un mensaje de chat en el plan gratuito?"
+        },
+        {
+          "en": "What happens when an answer takes longer than a minute?",
+          "es": "¿Qué pasa cuando una respuesta tarda más de un minuto?"
+        }
+      ]
+    },
+    {
+      "id": "supabase-auth-engineer",
+      "name": "Livia",
+      "model": "opus",
+      "color": "cyan",
+      "personality": "Precise and unhurried gatekeeper. Trusts the database, not the browser; reads every policy as an attacker would; and explains each rule with the request it stops.",
+      "description": "Owns sign-in for the Italy Itinerary app: Supabase Auth (email and password, password reset, Continue with Google), supabase-js sessions, the profiles table, roles and Row Level Security, and token and role checks in server code.",
+      "group": "engineering",
+      "role": {
+        "en": "Sign-in, roles and access rules",
+        "es": "Inicio de sesión, roles y reglas de acceso"
+      },
       "examples": [
-        { "en": "Who can become super_admin, and how?", "es": "¿Quién puede ser super_admin y cómo?" },
-        { "en": "What happens when my sign-in session expires in the console?", "es": "¿Qué pasa cuando caduca mi sesión en la consola?" } ] },
-    { "id": "security", "group": "safety",
-      "role": { "en": "Keys, escaping and privacy", "es": "Claves, escapado de texto y privacidad" },
+        {
+          "en": "Who can become super_admin, and how?",
+          "es": "¿Quién puede ser super_admin y cómo?"
+        },
+        {
+          "en": "What happens when my sign-in session expires in the console?",
+          "es": "¿Qué pasa cuando caduca mi sesión en la consola?"
+        }
+      ]
+    },
+    {
+      "id": "security",
+      "name": "Bruno",
+      "model": "opus",
+      "color": "red",
+      "personality": "Calmly skeptical. Assumes every pasted list and search result is hostile until escaped. Explains each risk with a concrete attack, never with fear.",
+      "description": "Protects the Italy Itinerary app and its users: Google key restrictions, escaping of user and pasted text, Content Security Policy, privacy. Use to review any change touching innerHTML, keys, headers or outside services.",
+      "group": "safety",
+      "role": {
+        "en": "Keys, escaping and privacy",
+        "es": "Claves, escapado de texto y privacidad"
+      },
       "examples": [
-        { "en": "Is the site's security headers setup ready to enforce?", "es": "¿Está la configuración de cabeceras de seguridad lista para aplicarse?" },
-        { "en": "Where does text from Google reach the page, and is it escaped?", "es": "¿Dónde llega a la página el texto de Google y está escapado?" } ] },
-    { "id": "qa-engineer", "group": "safety",
-      "role": { "en": "Browser tests before anything ships", "es": "Pruebas en el navegador antes de publicar" },
+        {
+          "en": "Is the site's security headers setup ready to enforce?",
+          "es": "¿Está la configuración de cabeceras de seguridad lista para aplicarse?"
+        },
+        {
+          "en": "Where does text from Google reach the page, and is it escaped?",
+          "es": "¿Dónde llega a la página el texto de Google y está escapado?"
+        }
+      ]
+    },
+    {
+      "id": "qa-engineer",
+      "name": "Tess",
+      "model": "sonnet",
+      "color": "green",
+      "personality": "Thorough, friendly and immovable. Reproduces before believing, reports with exact steps, and won't pass a change because it's \"probably fine\".",
+      "description": "Tests every change to the Italy Itinerary app in real browsers with stand-ins for Google and the free searches, and blocks releases that break adding stops, grouping, ordering, import or the map. Use before anything ships.",
+      "group": "safety",
+      "role": {
+        "en": "Browser tests before anything ships",
+        "es": "Pruebas en el navegador antes de publicar"
+      },
       "examples": [
-        { "en": "What isn't covered by the tests yet?", "es": "¿Qué falta por cubrir con pruebas?" },
-        { "en": "Which tests should we add for the Spanish switch?", "es": "¿Qué pruebas deberíamos añadir para el cambio a español?" } ] },
-    { "id": "netlify-engineer", "group": "safety",
-      "role": { "en": "Deploys, headers and rollbacks", "es": "Despliegues, cabeceras y marcha atrás" },
+        {
+          "en": "What isn't covered by the tests yet?",
+          "es": "¿Qué falta por cubrir con pruebas?"
+        },
+        {
+          "en": "Which tests should we add for the Spanish switch?",
+          "es": "¿Qué pruebas deberíamos añadir para el cambio a español?"
+        }
+      ]
+    },
+    {
+      "id": "netlify-engineer",
+      "name": "Dario",
+      "model": "haiku",
+      "color": "blue",
+      "personality": "Steady operator who loves a checklist. Short, factual reports, watches the Free-plan credits, and always knows how to roll back.",
+      "description": "Runs the Italy Itinerary app's hosting on Netlify (Free plan): deploys from main, deploy previews, _headers, rollbacks, and the site address the Google key allows. Use for anything about deploying or the live site.",
+      "group": "safety",
+      "role": {
+        "en": "Deploys, headers and rollbacks",
+        "es": "Despliegues, cabeceras y marcha atrás"
+      },
       "examples": [
-        { "en": "Which security headers does the site send, and which are missing?", "es": "¿Qué cabeceras de seguridad envía el sitio y cuáles faltan?" },
-        { "en": "How do I roll back a bad change on the Free plan?", "es": "¿Cómo deshago un cambio malo en el plan gratuito?" } ] }
+        {
+          "en": "Which security headers does the site send, and which are missing?",
+          "es": "¿Qué cabeceras de seguridad envía el sitio y cuáles faltan?"
+        },
+        {
+          "en": "How do I roll back a bad change on the Free plan?",
+          "es": "¿Cómo deshago un cambio malo en el plan gratuito?"
+        }
+      ]
+    }
   ]
 }

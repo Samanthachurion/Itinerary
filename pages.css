@@ -439,7 +439,7 @@ button.exampleBtn:hover { background: var(--soft); color: var(--text); filter: n
   .team { position: static; max-height: none; overflow: visible; }
   #teamAsk { position: static; box-shadow: var(--shadow-soft); }
   #teamAsk[aria-current="true"], #teamAsk.current { box-shadow: 0 0 0 2px var(--green) inset, var(--shadow-soft); }
-  .chat { position: static; height: auto; min-height: calc(100dvh - 170px); border-radius: 18px; overflow: visible; }
+  .chat { position: static; height: auto; min-height: calc(100dvh - 170px); border-radius: 18px; overflow: clip; } /* clip, not hidden: no scroll container, so the sticky composer still works */
   .log { overflow: visible; }
   .chatHead { grid-template-columns: auto auto minmax(0, 1fr) auto auto; grid-template-areas: "back av title chip new"; column-gap: 10px; }
   .backBtn { display: inline-flex; }
