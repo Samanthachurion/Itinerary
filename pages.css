@@ -330,11 +330,12 @@ button.exampleBtn:hover { background: var(--soft); color: var(--text); filter: n
 .teamStep > summary::before { /* the state mark: clock, tick or cross, so state is a shape and not only a colour */
   width: 20px; height: 20px; -webkit-mask: var(--ico-clock) center / contain no-repeat; mask: var(--ico-clock) center / contain no-repeat; color: var(--muted); transform: none;
 }
+.teamStep[open] > summary::before { transform: none; }
 .teamStep.pending > summary::before { color: var(--muted); }
 .teamStep.done > summary::before { -webkit-mask-image: var(--ico-check); mask-image: var(--ico-check); color: var(--accentText); }
 .teamStep.failed > summary::before { -webkit-mask-image: var(--ico-x); mask-image: var(--ico-x); color: var(--dangerText); }
 .teamStep > summary::after { /* chevron at the end; turns when open */
-  content: ""; margin-left: auto; width: 16px; height: 16px; background: var(--muted); flex: none;
+  content: ""; width: 16px; height: 16px; background: var(--muted); flex: none;
   -webkit-mask: var(--ico-chevron) center / contain no-repeat; mask: var(--ico-chevron) center / contain no-repeat;
 }
 .teamStep[open] > summary::after { transform: rotate(90deg); }
