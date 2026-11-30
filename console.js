@@ -525,8 +525,8 @@
       if (r.status === 200 && r.data.ok && r.data.answer) {
         const partial = (r.data.notes || []).some((n) => n === "time" || n === "max_tokens");
         step.set(partial ? "done partial" : "done", partial ? tr("PartPartial") : tr("PartDone"));
-        step.body.append(h("p", { class: "expertAnswer" }, r.data.reply),
-          r.data.filesRead?.length ? h("p", { class: "meta" }, tr("ReadFiles", { files: r.data.filesRead.join(", ") })) : null);
+        step.body.append(h("p", { class: "expertAnswer" }, r.data.reply));
+        if (r.data.filesRead?.length) step.body.append(h("p", { class: "meta" }, tr("ReadFiles", { files: r.data.filesRead.join(", ") })));
         step.body.append(handoffButton(e.agent, question, () => run.combined, r.data.reply));
         return { agent: e.agent, answer: r.data.answer, reply: r.data.reply };
       }

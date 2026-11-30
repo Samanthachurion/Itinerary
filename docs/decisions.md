@@ -259,3 +259,11 @@ See `docs/personalization.md` for all of the user's preferences.
   keeps `microphone=()`. Camera and location stay blocked everywhere. Each page has exactly one Permissions-Policy.
 - **Privacy:** in some browsers (e.g. Chrome) dictation sends the audio to the browser maker's speech service,
   outside the site's CSP. The console says so next to the mic, and dictation never sends a message by itself.
+
+## 2026-11-30: Chat needs the GitHub token too (for now)
+
+- **Decision:** The Agent Console unlocks only when all five setup steps are done, including the GitHub token.
+  This replaces the design's "chat works without GitHub; only Approve needs it".
+- **Why:** The functions derive their signing keys (for proposals and team steps) from `GITHUB_TOKEN` when
+  `PROPOSAL_SIGNING_SECRET` isn't set, and the token is needed for Approve anyway. Changing this would be a server
+  change for security to review first. Revisit if the owner wants chat before GitHub is set up.
