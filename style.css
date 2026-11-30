@@ -11,6 +11,9 @@
   --muted: #6a6f76;
   --line: #e4e1da;
   --soft: #eef6f1;
+  --focus: #0a6bd6;      /* focus ring: 5.2:1 on --card, 4.8:1 on --bg */
+  /* Line icons (24px grid, 2px stroke, round caps) used as masks, so they take the text colour. */
+  --ico-chevron: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2.4' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M9 5l7 7-7 7'/%3E%3C/svg%3E");
 }
 @media (prefers-color-scheme: dark) {
   :root {
@@ -22,6 +25,7 @@
     --soft: #1d2a23;
     --green-text: #4cc483; /* on --card 7.25, --soft 6.77 */
     --red-text: #ff7b84;   /* on --card 6.40 */
+    --focus: #7db3ff;      /* on --card 7.6 */
   }
 }
 * { box-sizing: border-box; }
@@ -41,7 +45,8 @@ body {
 .flag span:nth-child(1) { background: var(--green); }
 .flag span:nth-child(2) { background: #fff; }
 .flag span:nth-child(3) { background: var(--red); }
-h1 { margin: 0; font-size: 1.4rem; }
+h1, .brand { margin: 0; font-size: 1.4rem; }
+.brand { display: block; font-weight: 700; } /* the site name on pages whose title is another h1: looks like the trip page's h1 */
 h2 { margin: 0 0 10px; font-size: 1.05rem; }
 .sub, .muted { color: var(--muted); margin: 2px 0 0; font-size: .92rem; }
 
@@ -58,6 +63,7 @@ input {
   border: 1px solid var(--line); border-radius: 8px; background: var(--bg); color: var(--text);
 }
 input:focus { outline: 2px solid var(--green); border-color: transparent; }
+button:focus-visible, a:focus-visible { outline: 3px solid var(--focus); outline-offset: 2px; }
 button {
   background: var(--green-btn); color: #fff; border: 0; border-radius: 8px;
   padding: 10px 14px; font-size: 1rem; font-weight: 600; cursor: pointer;
@@ -71,7 +77,16 @@ button.link { background: none; color: var(--red-text); padding: 4px; font-size:
 .msg { min-height: 1.2em; margin: 8px 0 0; font-size: .9rem; }
 .msg.err { color: var(--red-text); }
 .msg.ok { color: var(--green-text); }
-summary { cursor: pointer; font-weight: 600; }
+/* Every disclosure summary is at least 44px tall, with one chevron that turns when open (no emoji). */
+summary { cursor: pointer; font-weight: 600; min-height: 44px; display: flex; align-items: center; gap: 8px; list-style: none; }
+summary::-webkit-details-marker { display: none; }
+summary::before {
+  content: ""; flex: none; width: 16px; height: 16px; background: currentColor;
+  -webkit-mask: var(--ico-chevron) center / contain no-repeat; mask: var(--ico-chevron) center / contain no-repeat;
+}
+details[open] > summary::before { transform: rotate(90deg); }
+summary:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; border-radius: 8px; }
+@media (prefers-reduced-motion: no-preference) { summary::before { transition: transform .15s ease-out; } }
 
 .group { border-top: 1px solid var(--line); padding-top: 12px; margin-top: 12px; }
 .groupHead { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 8px; }
@@ -85,6 +100,10 @@ ol.stops { list-style: none; margin: 0; padding: 0; }
 .num {
   flex: none; width: 26px; height: 26px; border-radius: 50%; color: #fff;
   display: grid; place-items: center; font-size: .85rem; font-weight: 700;
+  /* The city colour is set inline (and its `background` shorthand would erase a background-image), so a 20% black
+     inset shadow darkens it instead: white text stays at 4.5:1 or better on all eight city colours (lowest:
+     #b8860b at 4.83:1). The dot beside the city name keeps the pure colour. */
+  box-shadow: inset 0 0 0 20px rgb(0 0 0 / .2);
 }
 .stopBody { flex: 1; min-width: 0; }
 .stopName { font-weight: 600; }
@@ -173,3 +192,11 @@ textarea:focus { outline: 2px solid var(--green); border-color: transparent; }
   @keyframes sheetIn { from { opacity: 0; transform: translateY(8px) scale(.98); } }
 }
 @media (prefers-contrast: more) { .sheet::backdrop { backdrop-filter: none; -webkit-backdrop-filter: none; background: rgba(0,0,0,.6); } }
+
+/* Shared footer on every page: one disclaimer line, then the links. Plain text, 14px or more, wraps at 320. */
+.foot { max-width: 1180px; margin: 0 auto; padding: 16px 16px calc(24px + env(safe-area-inset-bottom)); color: var(--muted); font-size: .9rem; }
+.foot p { margin: 0 0 4px; }
+.foot a { color: inherit; text-decoration: underline; text-underline-offset: 3px; }
+.foot a:hover { color: var(--text); }
+.foot .footLinks a, .foot p:last-child a { display: inline-block; padding: 11px 6px; }  /* about 44px tall each */
+.foot .footLinks { margin: 0 -6px; }

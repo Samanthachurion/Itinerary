@@ -1,0 +1,77 @@
+{
+  "note": "The team as the Agents page shows it, public and static. One entry per .claude/agents/*.md, in display order. id, name, model, color, personality and description are copied from the agent files (check or refresh with: node knowledge/agent-console-engineer/examples/06-team-manifest.mjs [--write]); group, role and examples live only here. Group labels are i18n.js keys.",
+  "groups": [
+    { "id": "coordination", "label": "consoleGroupCoordination" },
+    { "id": "trips", "label": "consoleGroupTrips" },
+    { "id": "design", "label": "consoleGroupDesign" },
+    { "id": "engineering", "label": "consoleGroupEngineering" },
+    { "id": "safety", "label": "consoleGroupSafety" }
+  ],
+  "agents": [
+    { "id": "orchestrator", "group": "coordination",
+      "role": { "en": "Runs the team and routes the work", "es": "Dirige al equipo y reparte el trabajo" },
+      "examples": [
+        { "en": "What should we build next, and in what order?", "es": "¿Qué deberíamos construir ahora y en qué orden?" },
+        { "en": "Which open QA items block the next release?", "es": "¿Qué pendientes de QA bloquean la próxima versión?" } ] },
+    { "id": "meta-agent", "group": "coordination",
+      "role": { "en": "Builds and tunes the agents and skills", "es": "Crea y ajusta agentes y habilidades" },
+      "examples": [
+        { "en": "Which agents have overlapping jobs?", "es": "¿Qué agentes tienen tareas que se solapan?" },
+        { "en": "Is any skill out of date or too long?", "es": "¿Alguna habilidad está desactualizada o es demasiado larga?" } ] },
+    { "id": "travel-planner-italy", "group": "trips",
+      "role": { "en": "Judges plans like an Italy trip planner", "es": "Valora planes como una experta en viajes a Italia" },
+      "examples": [
+        { "en": "Which sights in Rome and Florence need booking ahead?", "es": "¿Qué sitios de Roma y Florencia hay que reservar con antelación?" },
+        { "en": "What closing days should the app warn about?", "es": "¿Sobre qué días de cierre debería avisar la app?" } ] },
+    { "id": "maps-places-integration", "group": "trips",
+      "role": { "en": "Maps, places and list import", "es": "Mapas, lugares e importar listas" },
+      "examples": [
+        { "en": "Why might a place not be found when I import a Google Maps list?", "es": "¿Por qué podría no encontrarse un lugar al importar una lista de Google Maps?" },
+        { "en": "How many paid Google calls does one import use?", "es": "¿Cuántas llamadas de pago a Google usa una importación?" } ] },
+    { "id": "ux-designer-apple-hig", "group": "design",
+      "role": { "en": "Flows, layout and wording", "es": "Flujos, diseño y textos" },
+      "examples": [
+        { "en": "What should the empty trip say before I add a stop?", "es": "¿Qué debería decir el viaje vacío antes de añadir una parada?" },
+        { "en": "Is the import flow clear for a first-time user?", "es": "¿Se entiende la importación para quien la usa por primera vez?" } ] },
+    { "id": "ui-designer-apple-liquid-glass", "group": "design",
+      "role": { "en": "How it looks: glass, colour, type", "es": "Cómo se ve: cristal, color y tipografía" },
+      "examples": [
+        { "en": "Why are some stop numbers hard to read?", "es": "¿Por qué cuesta leer algunos números de las paradas?" },
+        { "en": "Does the glass header have enough contrast over bright map tiles?", "es": "¿Tiene el encabezado de cristal suficiente contraste sobre las zonas claras del mapa?" } ] },
+    { "id": "software-architect", "group": "engineering",
+      "role": { "en": "App structure and saved data", "es": "Estructura de la app y datos guardados" },
+      "examples": [
+        { "en": "Should trips live in the browser or in an account?", "es": "¿Deben los viajes guardarse en el navegador o en una cuenta?" },
+        { "en": "What breaks if we change the saved stop format?", "es": "¿Qué se rompe si cambiamos el formato de las paradas guardadas?" } ] },
+    { "id": "mobile-pwa", "group": "engineering",
+      "role": { "en": "Phones, install and offline", "es": "Móviles, instalación y uso sin conexión" },
+      "examples": [
+        { "en": "Does the trip still work in airplane mode?", "es": "¿Sigue funcionando el viaje en modo avión?" },
+        { "en": "Do all buttons fit at 320 pixels wide?", "es": "¿Caben todos los botones en 320 píxeles de ancho?" } ] },
+    { "id": "agent-console-engineer", "group": "engineering",
+      "role": { "en": "This console and its functions", "es": "Esta consola y sus funciones" },
+      "examples": [
+        { "en": "How many calls does one chat message use on the Free plan?", "es": "¿Cuántas llamadas usa un mensaje de chat en el plan gratuito?" },
+        { "en": "What happens when an answer takes longer than a minute?", "es": "¿Qué pasa cuando una respuesta tarda más de un minuto?" } ] },
+    { "id": "supabase-auth-engineer", "group": "engineering",
+      "role": { "en": "Sign-in, roles and access rules", "es": "Inicio de sesión, roles y reglas de acceso" },
+      "examples": [
+        { "en": "Who can become super_admin, and how?", "es": "¿Quién puede ser super_admin y cómo?" },
+        { "en": "What happens when my sign-in session expires in the console?", "es": "¿Qué pasa cuando caduca mi sesión en la consola?" } ] },
+    { "id": "security", "group": "safety",
+      "role": { "en": "Keys, escaping and privacy", "es": "Claves, escapado de texto y privacidad" },
+      "examples": [
+        { "en": "Is the site's security headers setup ready to enforce?", "es": "¿Está la configuración de cabeceras de seguridad lista para aplicarse?" },
+        { "en": "Where does text from Google reach the page, and is it escaped?", "es": "¿Dónde llega a la página el texto de Google y está escapado?" } ] },
+    { "id": "qa-engineer", "group": "safety",
+      "role": { "en": "Browser tests before anything ships", "es": "Pruebas en el navegador antes de publicar" },
+      "examples": [
+        { "en": "What isn't covered by the tests yet?", "es": "¿Qué falta por cubrir con pruebas?" },
+        { "en": "Which tests should we add for the Spanish switch?", "es": "¿Qué pruebas deberíamos añadir para el cambio a español?" } ] },
+    { "id": "netlify-engineer", "group": "safety",
+      "role": { "en": "Deploys, headers and rollbacks", "es": "Despliegues, cabeceras y marcha atrás" },
+      "examples": [
+        { "en": "Which security headers does the site send, and which are missing?", "es": "¿Qué cabeceras de seguridad envía el sitio y cuáles faltan?" },
+        { "en": "How do I roll back a bad change on the Free plan?", "es": "¿Cómo deshago un cambio malo en el plan gratuito?" } ] }
+  ]
+}

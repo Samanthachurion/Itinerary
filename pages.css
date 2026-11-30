@@ -16,7 +16,7 @@
   .glassBar { background: var(--card); -webkit-backdrop-filter: none; backdrop-filter: none; }
 }
 .top .home { color: inherit; text-decoration: none; display: flex; gap: 14px; align-items: center; }
-.top .home h1 { font-size: 1.2rem; }
+.top .home h1, .top .home .brand { font-size: 1.2rem; }
 
 .prose { max-width: 760px; margin: 0 auto; padding: 20px 20px 48px; }
 .prose h1 { font-size: 1.8rem; margin: 8px 0 6px; letter-spacing: -.01em; }
@@ -39,13 +39,59 @@
 .linkList li:first-child { border-top: 0; }
 .linkList span { display: block; color: var(--muted); font-size: .9rem; }
 .callout { border-left: 4px solid var(--green); background: var(--soft); padding: 12px 14px; border-radius: 8px; }
-.foot { max-width: 760px; margin: 0 auto; padding: 0 20px 32px; color: var(--muted); font-size: .9rem; }
-.foot a { color: inherit; }
+.prose + .foot { max-width: 760px; padding-inline: 20px; }  /* the shared footer itself is in style.css */
 
-/* ---------- Agent Console ---------- */
-.console { max-width: 1180px; margin: 0 auto; padding: 16px; }
-.consoleHead h1 { font-size: 1.6rem; margin: 4px 0 2px; letter-spacing: -.01em; }
-.consoleHead p { margin: 0 0 14px; color: var(--muted); }
+/* ---------- Agent Console ----------
+   Look: a warm, quiet sidebar (cream) beside one calm white chat card. Glass only on the sticky page header
+   (.glassBar); the team list, the chat and every answer are solid, because they are content.
+   Class and id names follow docs/design/agent-console-team-architecture.md (section 5). Extra names I added are
+   listed in the "Names" comment at the end of this section. */
+
+/* Console tokens. Every colour has a dark value; text pairs are checked in knowledge/ui-designer-apple-liquid-glass/examples/03-console-layout.mjs. */
+.page {
+  --side-bg: #f4eee2;      /* warm sidebar */
+  --side-line: #e2d8c5;
+  --side-text: #1f2328;    /* 14.1:1 on --side-bg */
+  --side-muted: #5f5849;   /* 6.1:1 on --side-bg, 7.1:1 on --card */
+  --side-hover: rgb(255 255 255 / .65);
+  --quote: #5b6168;        /* grey example questions: 6.0:1 on --card */
+  --pill-opus: #6a35c8;    /* outlined model pills; the model name is always written inside */
+  --pill-sonnet: #0a6580;
+  --pill-haiku: #2a7133;
+  --av-fg: #fff;
+  --av-purple: #6a35c8; --av-blue: #2159c4; --av-green: #3b7a22; --av-red: #b03a48;
+  --av-orange: #b4510f; --av-pink: #b8266b; --av-cyan: #0a6a80; --av-yellow: #f0c33c; --av-yellow-fg: #2b2100;
+  --av-gray: #5b6168;
+  --switch-off: #7c828a;   /* track outline/fill when off: 3.9:1 on white (non-text, needs 3:1) */
+  --shadow-soft: 0 1px 2px rgb(60 40 10 / .08), 0 6px 18px rgb(60 40 10 / .08);
+  --ico-mic: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Crect x='9' y='3' width='6' height='11' rx='3'/%3E%3Cpath d='M5 11a7 7 0 0 0 14 0M12 18v3'/%3E%3C/svg%3E");
+  --ico-send: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2.4' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M12 19V5M5 12l7-7 7 7'/%3E%3C/svg%3E");
+  --ico-stop: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Crect x='6' y='6' width='12' height='12' rx='2.5' fill='black'/%3E%3C/svg%3E");
+  --ico-check: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2.6' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M5 12.5l4.5 4.5L19 7.5'/%3E%3C/svg%3E");
+  --ico-x: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2.6' stroke-linecap='round'%3E%3Cpath d='M6 6l12 12M18 6L6 18'/%3E%3C/svg%3E");
+  --ico-clock: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Ccircle cx='12' cy='12' r='8.5'/%3E%3Cpath d='M12 7.5V12l3 2'/%3E%3C/svg%3E");
+  --ico-speaker: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M4 9.5v5h3.5L12.5 19V5L7.5 9.5H4zM16 9a4.2 4.2 0 0 1 0 6M18.6 6.4a8 8 0 0 1 0 11.2'/%3E%3C/svg%3E");
+  --ico-arrow: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2.4' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M5 12h14M13 6l6 6-6 6'/%3E%3C/svg%3E");
+}
+@media (prefers-color-scheme: dark) {
+  .page {
+    --side-bg: #1c1b19; --side-line: #34312d; --side-text: #eceae6; --side-muted: #b3ac9f;
+    --side-hover: rgb(255 255 255 / .07);
+    --quote: #a9aeb4;
+    --pill-opus: #c4a7ff; --pill-sonnet: #7fd0e6; --pill-haiku: #8fd88f;
+    --av-fg: #12100d;       /* dark initials on lighter circles in dark mode */
+    --av-purple: #b79cff; --av-blue: #8db4ff; --av-green: #8fd17a; --av-red: #ff9aa5;
+    --av-orange: #ffa86b; --av-pink: #ff9cc6; --av-cyan: #6fd3e8; --av-yellow: #f0c33c; --av-yellow-fg: #12100d;
+    --av-gray: #b4b9bf;
+    --switch-off: #8a9098;
+    --shadow-soft: 0 1px 2px rgb(0 0 0 / .4), 0 6px 18px rgb(0 0 0 / .3);
+  }
+}
+.page :focus-visible { outline: 3px solid var(--focus); outline-offset: 2px; }
+
+.console { max-width: 1240px; margin: 0 auto; padding: 16px 16px 8px; }
+.consoleHead h1 { font-size: 1.3rem; margin: 2px 0 0; letter-spacing: -.01em; }
+.consoleHead p { margin: 2px 0 12px; color: var(--muted); font-size: .95rem; max-width: 70ch; }
 .gate { max-width: 460px; margin: 40px auto; text-align: center; }
 .gate h2 { font-size: 1.2rem; }
 .gate p { color: var(--muted); }
@@ -56,48 +102,295 @@
 }
 .banner { padding: 12px 14px; border-radius: 12px; border: 1px solid var(--line); background: var(--soft); margin-bottom: 14px; font-size: .95rem; }
 .banner.warn { border-color: #b8860b; }
-
-.consoleBody { display: grid; grid-template-columns: minmax(300px, 380px) 1fr; gap: 16px; align-items: start; }
-.team { display: flex; flex-direction: column; gap: 10px; }
-.team h2 { margin: 0 0 2px; font-size: 1rem; color: var(--muted); }
-.agentCard { background: var(--card); border: 1px solid var(--line); border-radius: 14px; padding: 14px; }
-.agentCard.current { border-color: var(--green); box-shadow: 0 0 0 1px var(--green) inset; }
-.agentTop { display: flex; align-items: baseline; gap: 8px; flex-wrap: wrap; }
-.agentName { font-size: 1.1rem; font-weight: 700; margin: 0; }
-.agentId { color: var(--muted); font-size: .82rem; }
-.chip {
-  display: inline-block; padding: 1px 9px; border-radius: 999px; font-size: .76rem; font-weight: 700;
-  background: var(--soft); color: var(--text); border: 1px solid var(--line); text-transform: capitalize;
+.linkBtn {
+  background: none; color: var(--accentText); padding: 0 6px; min-height: 44px; border-radius: 8px;
+  font: inherit; font-weight: 600; text-decoration: underline; text-underline-offset: 3px;
 }
-.chip.opus { color: #7a2fe6; } .chip.sonnet { color: #1a5fd0; } .chip.haiku { color: #0f6f71; }
-@media (prefers-color-scheme: dark) { .chip.opus { color: #c4a7ff; } .chip.sonnet { color: #7db3ff; } .chip.haiku { color: #6fd6d8; } }
-.agentCard .personality { margin: 6px 0 4px; font-style: italic; color: var(--muted); font-size: .92rem; }
+.linkBtn:hover { filter: none; text-decoration-thickness: 2px; }
+
+/* ----- Avatars: a coloured circle with the white initial (dark initial on yellow, and in dark mode) ----- */
+.avatar {
+  --av: var(--av-gray); --avFg: var(--av-fg);
+  flex: none; width: 40px; height: 40px; border-radius: 50%; display: inline-grid; place-items: center;
+  background: var(--av); color: var(--avFg); font-size: 1.05rem; font-weight: 700; line-height: 1; user-select: none;
+}
+.avatar[data-color="purple"] { --av: var(--av-purple); } .avatar[data-color="blue"] { --av: var(--av-blue); }
+.avatar[data-color="green"] { --av: var(--av-green); }   .avatar[data-color="red"] { --av: var(--av-red); }
+.avatar[data-color="orange"] { --av: var(--av-orange); } .avatar[data-color="pink"] { --av: var(--av-pink); }
+.avatar[data-color="cyan"] { --av: var(--av-cyan); }
+.avatar[data-color="yellow"] { --av: var(--av-yellow); --avFg: var(--av-yellow-fg); }
+.avatar.sm { width: 32px; height: 32px; font-size: .95rem; }
+.avatar.lg { width: 52px; height: 52px; font-size: 1.35rem; }
+
+/* ----- Model pills: outlined, the model name is the text. Colour only helps. ----- */
+.chip {
+  display: inline-block; padding: 1px 10px; border-radius: 999px; font-size: .78rem; font-weight: 700; line-height: 1.5;
+  background: transparent; color: var(--text); border: 1.5px solid currentColor; white-space: nowrap; flex: none;
+}
+.chip.opus { color: var(--pill-opus); } .chip.sonnet { color: var(--pill-sonnet); } .chip.haiku { color: var(--pill-haiku); }
+
+/* ----- The sidebar: a warm panel, its own scroll on desktop ----- */
+.consoleBody { display: grid; grid-template-columns: minmax(310px, 380px) minmax(0, 1fr); gap: 20px; align-items: start; }
+.team {
+  background: var(--side-bg); border: 1px solid var(--side-line); border-radius: 22px; color: var(--side-text);
+  position: sticky; top: 84px; max-height: calc(100dvh - 104px); overflow-y: auto; overscroll-behavior: contain; padding: 0 0 12px;
+}
+.team .team { background: none; border: 0; border-radius: 0; position: static; max-height: none; overflow: visible; padding: 0; }
+.teamHead { padding: 20px 20px 6px; }
+.teamHead h2, .teamName, .team > h2 { margin: 0; font-size: 1.3rem; font-weight: 800; letter-spacing: -.01em; color: var(--side-text); padding: 0; }
+.team > h2 { padding: 20px 20px 0; }
+.teamTagline { margin: 4px 0 0; color: var(--side-muted); font-size: .92rem; }
+.teamLinks { margin: 6px 0 0; display: flex; flex-wrap: wrap; gap: 0 14px; font-size: .88rem; }
+.teamLinks a { color: var(--side-text); text-decoration: underline; text-underline-offset: 3px; display: inline-flex; align-items: center; min-height: 44px; }
+
+/* Pinned "Ask the whole team": stays at the top of the sidebar while the rows scroll under it. */
+#teamAsk {
+  position: sticky; top: 8px; z-index: 2; display: flex; align-items: center; gap: 12px; margin: 10px 12px 4px;
+  padding: 12px 14px; min-height: 64px; border-radius: 18px; background: var(--card); color: var(--text);
+  border: 1px solid var(--side-line); box-shadow: 0 0 0 8px var(--side-bg), var(--shadow-soft); text-decoration: none; cursor: pointer;
+  width: calc(100% - 24px); text-align: left; font: inherit;
+}
+#teamAsk[aria-current="true"], #teamAsk.current { border-color: var(--green); box-shadow: 0 0 0 8px var(--side-bg), 0 0 0 2px var(--green) inset, var(--shadow-soft); }
+#teamAsk:hover { filter: none; }
+#teamAsk .agentMain { flex: 1; min-width: 0; }
+
+.agentGroup { margin: 14px 0 0; padding: 0; list-style: none; }
+.agentGroup > h3 {
+  margin: 0; padding: 0 20px 6px; font-size: .72rem; line-height: 1.3; font-weight: 700; letter-spacing: .09em;
+  text-transform: uppercase; color: var(--side-muted);
+}
+.agentGroup ul { list-style: none; margin: 0; padding: 0 8px; }
+.agentRow, .agentGroup .agentCard {
+  display: flex; align-items: flex-start; gap: 12px; padding: 10px 12px; min-height: 64px; border-radius: 16px; border: 2px solid transparent;
+  background: none; color: var(--side-text); text-decoration: none; cursor: pointer; width: 100%; text-align: left; font: inherit;
+}
+.agentRow:hover, .agentGroup .agentCard:hover { background: var(--side-hover); filter: none; }
+.agentRow[aria-current="true"], .agentRow.current, .agentGroup .agentCard.current {
+  background: var(--card); color: var(--text); border-color: var(--green); box-shadow: var(--shadow-soft);
+}
+.agentRow .avatar, .agentGroup .agentCard .avatar { margin-top: 2px; }
+.agentMain { flex: 1; min-width: 0; }
+.agentLine { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; row-gap: 2px; }
+.agentName { font-size: 1rem; font-weight: 700; margin: 0; }
+.agentRole { margin: 1px 0 0; font-size: .9rem; color: var(--side-text); }
+.agentPersona, .agentCard .personality {
+  margin: 1px 0 0; font-size: .85rem; font-style: normal; color: var(--side-muted);
+  white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+}
+.agentRow[aria-current="true"] .agentRole, .agentRow.current .agentRole { color: var(--text); }
+.agentRow[aria-current="true"] .agentPersona, .agentRow.current .agentPersona { color: var(--muted); }
+.agentId { color: var(--side-muted); font-size: .82rem; }
+.rowStatus { display: inline-flex; align-items: center; gap: 5px; font-size: .78rem; font-weight: 600; color: var(--side-text); }
+.rowStatus::before { content: ""; width: 7px; height: 7px; border-radius: 50%; background: currentColor; }
+.agentCard { background: var(--card); border: 1px solid var(--line); border-radius: 14px; padding: 14px; }
 .agentCard .job { margin: 4px 0 8px; font-size: .94rem; }
 .agentCard details { font-size: .88rem; color: var(--muted); margin: 4px 0 10px; }
-.agentCard details summary { font-weight: 600; min-height: 32px; display: flex; align-items: center; }
 .agentCard details ul { margin: 4px 0 0; padding-left: 18px; }
 .agentCard details li { margin: 3px 0; overflow-wrap: anywhere; }
+.agentCard details a { color: var(--accentText); }
 .agentCard .chatBtn { width: 100%; min-height: 44px; }
 
-.chat { background: var(--card); border: 1px solid var(--line); border-radius: 14px; display: flex; flex-direction: column;
-  height: calc(100dvh - 200px); min-height: 420px; position: sticky; top: 96px; overflow: hidden; }
-.chatHead { display: flex; align-items: center; gap: 8px; padding: 10px 12px; border-bottom: 1px solid var(--line); }
-.chatHead h2 { margin: 0; font-size: 1.05rem; flex: 1; min-width: 0; overflow-wrap: anywhere; }
+/* Read-only preview and setup compact card (phone) */
+.setupCompact {
+  margin: 12px 12px 0; padding: 14px; border-radius: 18px; background: var(--card); border: 1px solid var(--side-line);
+  display: flex; align-items: center; justify-content: space-between; gap: 10px 14px; flex-wrap: wrap; color: var(--text);
+}
+.setupCompact strong { display: block; } .setupCompact span { color: var(--muted); font-size: .9rem; }
+.setupCompact button, .setupCompact a { min-height: 44px; }
+
+/* ----- The main card ----- */
+.chat {
+  background: var(--card); border: 1px solid var(--line); border-radius: 22px; display: flex; flex-direction: column;
+  height: calc(100dvh - 104px); min-height: 480px; position: sticky; top: 84px; overflow: hidden;
+}
+.chatHead {
+  display: grid; grid-template-columns: auto minmax(0, 1fr) auto auto; grid-template-areas: "av title chip new";
+  align-items: center; column-gap: 14px; padding: 18px 22px 6px;
+}
+.chatHead > .avatar { grid-area: av; width: 52px; height: 52px; font-size: 1.35rem; }
+.chatHead h2 { grid-area: title; margin: 0; font-size: 1.5rem; letter-spacing: -.015em; min-width: 0; overflow-wrap: anywhere; }
+.chatHead > .chip { grid-area: chip; justify-self: start; }
+.chatHead > #newChatBtn { grid-area: new; }
+.chatHead > .backBtn { grid-area: back; }
 .chatHead button { min-height: 44px; }
 .backBtn { display: none; white-space: nowrap; align-items: center; gap: 2px; }
-.ghost { background: none; padding: 0 10px; }
-.log { flex: 1; overflow-y: auto; padding: 14px; display: flex; flex-direction: column; gap: 12px; }
-.log .empty { text-align: left; padding: 6px 2px; }
-.bubble { max-width: 88%; padding: 10px 13px; border-radius: 16px; white-space: pre-wrap; overflow-wrap: anywhere; font-size: .96rem; }
+.ghost { background: none; padding: 0 12px; border-radius: 999px; }
+.ghost:hover { background: var(--soft); filter: none; }
+#newChatBtn { border: 1px solid var(--line); }
+.chatRole { margin: 0; padding: 2px 22px 8px 88px; color: var(--muted); font-size: .98rem; max-width: 75ch; }
+
+/* Voice toolbar: the "Read answers aloud" switch, and the current voice line */
+.voiceBar { display: flex; flex-wrap: wrap; align-items: center; gap: 0 18px; padding: 0 22px 8px 88px; color: var(--muted); font-size: .92rem; }
+.voiceLine { display: inline-flex; align-items: center; flex-wrap: wrap; gap: 0 2px; }
+.voiceLine .linkBtn { font-size: inherit; }
+.switchRow { display: inline-flex; align-items: center; gap: 12px; min-height: 44px; color: var(--text); font-weight: 600; margin: 0; cursor: pointer; }
+.switchHint { flex-basis: 100%; margin: -4px 0 4px; font-size: .85rem; color: var(--muted); }
+/* The switch: a 44px-tall hit area around a 46x28 track. Off = knob left, empty. On = knob right, filled, tick in the knob. */
+.switch {
+  position: relative; flex: none; width: 56px; min-height: 44px; padding: 0; border: 0; border-radius: 999px; background: none; cursor: pointer;
+  appearance: none; -webkit-appearance: none; color: inherit; font-size: 0;
+}
+.switch:hover { filter: none; }
+.switch::before { /* track */
+  content: ""; position: absolute; left: 5px; top: 50%; width: 46px; height: 28px; margin-top: -14px; border-radius: 999px;
+  background: var(--card); border: 2px solid var(--switch-off);
+}
+.switch::after { /* knob */
+  content: ""; position: absolute; left: 10px; top: 50%; width: 18px; height: 18px; margin-top: -9px; border-radius: 50%;
+  background: var(--switch-off);
+}
+.switch[aria-checked="true"]::before, .switch:checked::before { background: var(--green-btn); border-color: var(--green-btn); }
+.switch[aria-checked="true"]::after, .switch:checked::after {
+  left: 29px; width: 22px; height: 22px; margin-top: -11px; background: #fff;
+  /* tick inside the knob so "on" is not colour alone */
+  -webkit-mask: none; mask: none; background-image: var(--ico-check); background-size: 70%; background-repeat: no-repeat; background-position: center;
+  background-color: #fff;
+}
+@media (prefers-color-scheme: dark) {
+  .switch[aria-checked="true"]::before, .switch:checked::before { background: #3dbb7c; border-color: #3dbb7c; }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .switch::before, .switch::after { transition: left .16s ease-out, background-color .16s ease-out, width .16s, height .16s, margin .16s; }
+}
+
+/* ----- Log and bubbles (content layer: solid) ----- */
+.log { flex: 1; overflow-y: auto; padding: 14px 22px; display: flex; flex-direction: column; gap: 12px; }
+.log .empty { text-align: left; padding: 6px 2px; color: var(--muted); max-width: 640px; }
+.log > .empty:only-child, .log > .emptyState:only-child { margin: auto; }
+.empty h3, .emptyTitle { margin: 0 0 6px; font-size: 1.05rem; color: var(--text); }
+.empty p { margin: 0 0 8px; }
+.emptyTime { font-size: .9rem; }
+.examples { list-style: none; margin: 14px 0 0; padding: 0; display: flex; flex-direction: column; gap: 8px; }
+.examples > h3, .examplesTitle { margin: 0 0 2px; font-size: .72rem; letter-spacing: .09em; text-transform: uppercase; color: var(--muted); }
+.exampleBtn {
+  display: block; width: 100%; min-height: 44px; padding: 10px 16px; border-radius: 16px; text-align: left; font: inherit; font-size: .96rem;
+  background: none; color: var(--quote); border: 1px solid var(--line); font-weight: 400; cursor: pointer; overflow-wrap: anywhere;
+}
+.exampleBtn::before { content: "\201C"; } .exampleBtn::after { content: "\201D"; }
+button.exampleBtn:hover { background: var(--soft); color: var(--text); filter: none; }
+.exampleBtn[aria-disabled="true"], span.exampleBtn, li.exampleBtn { cursor: default; border-style: dashed; }
+.bubble { max-width: 88%; padding: 10px 14px; border-radius: 18px; white-space: pre-wrap; overflow-wrap: anywhere; font-size: .96rem; }
 .bubble.user { align-self: flex-end; background: var(--green-btn); color: #fff; border-bottom-right-radius: 6px; }
 .bubble.agent { align-self: flex-start; background: var(--soft); border-bottom-left-radius: 6px; }
 .bubble.err { align-self: stretch; max-width: none; background: none; border: 1px solid var(--dangerText); color: var(--dangerText); }
 .meta { font-size: .8rem; color: var(--muted); margin-top: 4px; white-space: normal; }
-.status { font-size: .9rem; color: var(--muted); padding: 0 14px; min-height: 1.3em; }
-.composer { display: flex; gap: 8px; padding: 10px 12px calc(10px + env(safe-area-inset-bottom)); border-top: 1px solid var(--line); align-items: flex-end; }
-.composer label { flex: 1; margin: 0; font-weight: 400; }
-.composer textarea { margin: 0; min-height: 44px; max-height: 40vh; resize: none; font-size: 1rem; }
-.composer button { min-height: 44px; flex: none; }
+.status { font-size: .9rem; color: var(--muted); padding: 0 22px; min-height: 1.3em; }
+
+/* ----- Composer: round mic, big rounded box, tall rounded Send. Send and Cancel share one slot. ----- */
+.composer { --ctl: 48px; --slot: 96px; display: flex; gap: 10px; padding: 12px 18px calc(12px + env(safe-area-inset-bottom)); align-items: flex-end; border-top: 1px solid var(--line); background: var(--card); }
+.composer label { flex: 1 1 0; min-width: 0; margin: 0; font-weight: 400; }
+.composer textarea {
+  display: block; margin: 0; min-height: var(--ctl); max-height: 40vh; resize: none; font-size: 1rem; line-height: 1.4;
+  padding: 12px 18px; border-radius: 24px; background: var(--bg);
+}
+.composer button { min-height: var(--ctl); flex: none; }
+#micBtn {
+  width: var(--ctl); padding: 0; border-radius: 50%; position: relative;
+  background: var(--card); color: var(--text); border: 1.5px solid var(--switch-off);
+}
+#micBtn:hover { background: var(--soft); filter: none; }
+#micBtn:not(:has(svg))::before, .speakBtn:not(:has(svg))::before { /* icon when the button has no svg of its own */
+  content: ""; position: absolute; inset: 0; margin: auto; width: 22px; height: 22px; background: currentColor;
+  -webkit-mask: var(--ico-mic) center / contain no-repeat; mask: var(--ico-mic) center / contain no-repeat;
+}
+#micBtn svg { width: 22px; height: 22px; }
+/* Listening: filled, a ring and a stop square in place of the microphone. Static under reduced motion. */
+#micBtn.listening, #micBtn[aria-pressed="true"] {
+  background: var(--green-btn); color: #fff; border-color: var(--green-btn); outline: 3px solid var(--focus); outline-offset: 3px;
+}
+#micBtn.listening:not(:has(svg))::before, #micBtn[aria-pressed="true"]:not(:has(svg))::before {
+  width: 18px; height: 18px; -webkit-mask-image: var(--ico-stop); mask-image: var(--ico-stop);
+}
+@media (prefers-color-scheme: dark) { #micBtn.listening, #micBtn[aria-pressed="true"] { background: #3dbb7c; color: #0d1a12; border-color: #3dbb7c; } }
+@media (prefers-reduced-motion: no-preference) {
+  #micBtn.listening, #micBtn[aria-pressed="true"] { animation: micRing 1.4s ease-out infinite; }
+  @keyframes micRing { 0% { box-shadow: 0 0 0 0 rgb(0 129 62 / .45); } 100% { box-shadow: 0 0 0 14px rgb(0 129 62 / 0); } }
+}
+.composerSlot { flex: none; width: var(--slot); display: flex; }
+#sendBtn, #cancelBtn { width: var(--slot); padding: 0 8px; border-radius: 24px; white-space: nowrap; position: relative; }
+.composerSlot > button { width: 100%; padding: 0 8px; border-radius: 24px; white-space: nowrap; position: relative; }
+#cancelBtn, .composerSlot > .secondary { background: var(--card); color: var(--text); border: 1.5px solid var(--switch-off); }
+#cancelBtn:hover { background: var(--soft); filter: none; }
+.composer [aria-disabled="true"] { opacity: .55; }
+.composer textarea[aria-disabled="true"] { opacity: 1; color: var(--muted); }
+.composerHint, .lockedNote { margin: 0; padding: 0 22px 12px; font-size: .85rem; color: var(--muted); background: var(--card); }
+@media (pointer: coarse) { .composerHint { display: none; } }
+
+/* ----- Team run (inside the log). Solid surfaces only. ----- */
+#teamRun { align-self: stretch; display: flex; flex-direction: column; gap: 14px; min-width: 0; }
+.combined {
+  background: var(--card); border: 1px solid var(--line); border-left: 5px solid var(--green); border-radius: 16px; padding: 14px 18px 16px;
+  box-shadow: var(--shadow-soft); overflow-wrap: anywhere; white-space: pre-wrap;
+}
+.combined h3 { margin: 0 0 6px; font-size: 1.05rem; white-space: normal; display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+.combined .meta { white-space: normal; }
+#teamRun > h3, .teamParts { margin: 6px 0 0; font-size: .72rem; letter-spacing: .09em; text-transform: uppercase; color: var(--muted); }
+.teamStep { border: 1px solid var(--line); border-radius: 16px; background: var(--card); overflow: hidden; min-width: 0; }
+.teamStep > summary { gap: 10px; padding: 6px 14px; min-height: 48px; flex-wrap: wrap; row-gap: 2px; }
+.teamStep > summary::before { /* the state mark: clock, tick or cross, so state is a shape and not only a colour */
+  width: 20px; height: 20px; -webkit-mask: var(--ico-clock) center / contain no-repeat; mask: var(--ico-clock) center / contain no-repeat; color: var(--muted); transform: none;
+}
+.teamStep.pending > summary::before { color: var(--muted); }
+.teamStep.done > summary::before { -webkit-mask-image: var(--ico-check); mask-image: var(--ico-check); color: var(--accentText); }
+.teamStep.failed > summary::before { -webkit-mask-image: var(--ico-x); mask-image: var(--ico-x); color: var(--dangerText); }
+.teamStep > summary::after { /* chevron at the end; turns when open */
+  content: ""; margin-left: auto; width: 16px; height: 16px; background: var(--muted); flex: none;
+  -webkit-mask: var(--ico-chevron) center / contain no-repeat; mask: var(--ico-chevron) center / contain no-repeat;
+}
+.teamStep[open] > summary::after { transform: rotate(90deg); }
+.teamStep .agentName { font-size: .98rem; } .teamStep .agentRole { color: var(--muted); font-size: .88rem; }
+.stepStatus { margin-left: auto; font-size: .82rem; font-weight: 700; padding: 1px 10px; border-radius: 999px; border: 1.5px solid var(--switch-off); color: var(--text); white-space: nowrap; }
+.teamStep.pending .stepStatus { border-style: dashed; color: var(--muted); }
+.teamStep.failed .stepStatus { color: var(--dangerText); border-color: var(--dangerText); }
+.teamStep.done .stepStatus { color: var(--accentText); border-color: var(--accentText); }
+.stepStatus + * { margin-left: 0; }
+@media (prefers-reduced-motion: no-preference) {
+  .teamStep.pending > summary::before { animation: stepPulse 1.6s ease-in-out infinite; }
+  @keyframes stepPulse { 50% { opacity: .35; } }
+}
+.expertAnswer, .reviewAnswer {
+  margin: 0; padding: 4px 16px 14px; white-space: pre-wrap; overflow-wrap: anywhere; font-size: .95rem; border-top: 1px solid var(--line); padding-top: 12px;
+}
+.reviewAnswer { border-left: 4px dashed var(--accentText); background: var(--soft); }
+.teamNote { margin: 0; font-size: .9rem; color: var(--muted); }
+.handoffs { display: flex; flex-wrap: wrap; gap: 8px; }
+.handoffBtn {
+  min-height: 44px; padding: 0 16px; border-radius: 999px; background: var(--card); color: var(--accentText);
+  border: 1.5px solid var(--accentText); font-size: .95rem; text-align: left;
+}
+.handoffBtn:hover { background: var(--soft); filter: none; }
+.speakBtn {
+  position: relative; display: inline-flex; align-items: center; gap: 8px; min-height: 44px; padding: 0 14px; border-radius: 999px;
+  background: var(--card); color: var(--accentText); border: 1.5px solid var(--accentText); font-size: .9rem; white-space: nowrap;
+}
+.speakBtn:not(:has(svg))::before { position: static; margin: 0; flex: none; width: 18px; height: 18px; -webkit-mask-image: var(--ico-speaker); mask-image: var(--ico-speaker); }
+.speakBtn:hover { background: var(--soft); filter: none; }
+.speakBtn.speaking, .speakBtn[aria-pressed="true"] { background: var(--accentText); color: var(--card); }
+.speakBtn.speaking:not(:has(svg))::before, .speakBtn[aria-pressed="true"]:not(:has(svg))::before { -webkit-mask-image: var(--ico-stop); mask-image: var(--ico-stop); }
+
+/* ----- Setup checklist ("Get your team ready") ----- */
+#setupChecklist { background: var(--card); border: 1px solid var(--line); border-radius: 18px; padding: 16px 20px 6px; margin: 0 22px 12px; }
+#setupChecklist > h2, #setupChecklist > h3 { margin: 0; font-size: 1.1rem; }
+#setupChecklist .checkCount { color: var(--muted); font-size: .9rem; margin: 2px 0 0; }
+#setupChecklist > p { color: var(--muted); font-size: .92rem; margin: 6px 0 4px; }
+#setupChecklist ol { list-style: none; margin: 6px 0 0; padding: 0; }
+.step { display: grid; grid-template-columns: 92px minmax(0, 1fr); gap: 2px 14px; align-items: start; padding: 12px 0; border-top: 1px solid var(--line); }
+.stepMark {
+  display: inline-flex; align-items: center; justify-content: center; gap: 4px; min-height: 28px; padding: 0 10px; border-radius: 999px;
+  font-size: .8rem; font-weight: 700; border: 1.5px solid var(--switch-off); color: var(--muted); white-space: nowrap;
+}
+.stepMark::before { content: ""; width: 14px; height: 14px; background: currentColor; -webkit-mask: var(--ico-clock) center / contain no-repeat; mask: var(--ico-clock) center / contain no-repeat; }
+.step.done .stepMark { color: var(--accentText); border-color: var(--accentText); }
+.step.done .stepMark::before { -webkit-mask-image: var(--ico-check); mask-image: var(--ico-check); }
+.step.todo .stepMark { background: var(--green-btn); border-color: var(--green-btn); color: #fff; }
+.step.todo .stepMark::before { -webkit-mask-image: var(--ico-arrow); mask-image: var(--ico-arrow); }
+.step.unknown .stepMark { border-style: dashed; }
+@media (prefers-color-scheme: dark) { .step.todo .stepMark { background: #3dbb7c; border-color: #3dbb7c; color: #0d1a12; } }
+.stepBody { min-width: 0; grid-column: 2; }
+.stepTitle { margin: 0; font-weight: 700; } .stepHelp { margin: 2px 0 0; color: var(--muted); font-size: .92rem; }
+.step.done .stepTitle { color: var(--muted); }
+.step button, .step .btnLink { margin-top: 8px; min-height: 44px; padding: 0 18px; border-radius: 999px; }
+.step .stepMark { grid-column: 1; grid-row: 1; } .step .stepBody { grid-row: 1; }
 
 .proposal { align-self: stretch; border: 1px solid var(--line); border-radius: 14px; padding: 12px; background: var(--bg); }
 .proposal h3 { margin: 0 0 4px; font-size: 1rem; }
@@ -128,14 +421,64 @@
 .proposal .result.ok { color: var(--accentText); } .proposal .result.err { color: var(--dangerText); }
 .proposal.done .proposalActions, .proposal.done .warnBox label { display: none; }
 
+
+/* ----- Names I added to the contract (Enzo: use these, or tell me yours) -----
+   sidebar: .teamHead (h2 + .teamTagline + .teamLinks), .agentRow (a or button, aria-current="true"), .agentMain, .agentLine, .agentName,
+   .agentRole, .agentPersona, .rowStatus, .setupCompact; main: .avatar (also inside .chatHead), .chatRole, .voiceBar, .voiceLine,
+   .linkBtn, .switchRow + button.switch[role=switch][aria-checked], .switchHint, .emptyState/.empty, .examples (+ .examplesTitle),
+   .exampleBtn (quotes come from CSS: do not type them), .composerSlot (wraps #sendBtn + #cancelBtn, one visible at a time),
+   #cancelBtn, .composerHint, .lockedNote; team run: .stepStatus (text in each summary), .teamNote, .handoffs;
+   checklist: .checkCount, .stepMark, .stepBody, .stepTitle, .stepHelp. Shared footer (style.css): .foot, .footLinks. Brand: .brand. */
+
+/* ----- Phone and tablet ----- */
 @media (max-width: 860px) {
-  .consoleBody { grid-template-columns: 1fr; }
+  .consoleBody { grid-template-columns: minmax(0, 1fr); }
   .consoleBody.chatting .team { display: none; }
   .consoleBody:not(.chatting) .chat { display: none; }
-  .chat { position: static; height: auto; min-height: calc(100dvh - 170px); border-radius: 12px; }
+  .team { position: static; max-height: none; overflow: visible; }
+  #teamAsk { position: static; box-shadow: var(--shadow-soft); }
+  #teamAsk[aria-current="true"], #teamAsk.current { box-shadow: 0 0 0 2px var(--green) inset, var(--shadow-soft); }
+  .chat { position: static; height: auto; min-height: calc(100dvh - 170px); border-radius: 18px; overflow: visible; }
+  .log { overflow: visible; }
+  .chatHead { grid-template-columns: auto auto minmax(0, 1fr) auto auto; grid-template-areas: "back av title chip new"; column-gap: 10px; }
   .backBtn { display: inline-flex; }
+  .composer { position: sticky; bottom: 0; z-index: 5; border-radius: 0 0 18px 18px; }
   .bubble { max-width: 94%; }
   .diff div { white-space: pre-wrap; overflow-wrap: anywhere; min-width: 0; }
+}
+@media (max-width: 600px) {
+  /* Two rows, so the title never gets squeezed: row 1 Back ... New chat, row 2 avatar, title (may wrap), model pill. */
+  .chatHead { grid-template-columns: auto minmax(0, 1fr) auto auto; grid-template-areas: "back back back new" "av title chip chip"; column-gap: 10px; row-gap: 2px; padding: 8px 12px 4px; }
+  .chatHead > .avatar { width: 36px; height: 36px; font-size: 1.05rem; }
+  .chatHead h2 { font-size: 1.25rem; }
+  .chatRole { display: none; }
+  .voiceBar { padding: 0 12px 6px; }
+  .log { padding: 12px; }
+  .status { padding: 0 12px; }
+  .composer { --ctl: 44px; --slot: 80px; padding: 10px 12px calc(10px + env(safe-area-inset-bottom)); gap: 8px; }
+  .composerHint, .lockedNote { padding: 0 12px 10px; }
+  #setupChecklist { margin: 0 12px 12px; padding: 14px 14px 4px; }
+  .step { grid-template-columns: minmax(0, 1fr); }
+  .step .stepMark { grid-column: 1; grid-row: auto; justify-self: start; } .step .stepBody { grid-column: 1; grid-row: auto; }
+  .step button, .step .btnLink { width: 100%; }
+  .setupCompact button, .setupCompact .btnLink { flex: 1 1 100%; }
+  .teamStep > summary { padding: 4px 12px; }
+  .combined { padding: 12px 14px 14px; }
+  .handoffBtn { flex: 1 1 100%; }
+  .agentPersona { font-size: .85rem; }
+}
+@media (max-width: 360px) {
+  .console { padding: 12px 12px 8px; }
+  /* Send and Cancel become 44px icon buttons in the same slot: the box keeps 176px at 320. The words stay as the accessible name. */
+  .composer { --slot: 44px; padding: 8px; gap: 8px; }
+  #sendBtn, #cancelBtn, .composerSlot > button { width: 44px; padding: 0; border-radius: 50%; font-size: 0; }
+  #sendBtn:not(:has(svg))::before, #cancelBtn:not(:has(svg))::before {
+    content: ""; position: absolute; inset: 0; margin: auto; width: 22px; height: 22px; background: currentColor;
+    -webkit-mask: var(--ico-send) center / contain no-repeat; mask: var(--ico-send) center / contain no-repeat;
+  }
+  #cancelBtn:not(:has(svg))::before { width: 18px; height: 18px; -webkit-mask-image: var(--ico-stop); mask-image: var(--ico-stop); }
+  #sendBtn svg, #cancelBtn svg { width: 22px; height: 22px; }
+  .teamHead { padding: 16px 16px 4px; }
 }
 .console [hidden], .page [hidden] { display: none !important; }
 .sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
@@ -143,4 +486,12 @@
 @media (max-width: 600px) {
   .prose td:first-child { white-space: normal; }
   .prose td code { overflow-wrap: anywhere; word-break: break-word; }
+}
+
+/* Less glass where it may not be readable: no backdrop-filter, more contrast, less transparency (head of this file), and forced colours. */
+@supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) { .glassBar { background: var(--card); } }
+@media (forced-colors: active) {
+  .avatar, .chip, .switch::before { border: 1px solid CanvasText; }
+  .switch[aria-checked="true"]::before { background: Highlight; }
+  #micBtn.listening, #micBtn[aria-pressed="true"] { forced-color-adjust: none; background: Highlight; color: HighlightText; }
 }

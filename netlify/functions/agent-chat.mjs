@@ -7,8 +7,9 @@ import { settings, missing } from "../lib/env.mjs";
 import { requireRole } from "../lib/guard.mjs";
 import { json, fail, readJson } from "../lib/http.mjs";
 import { systemPrompt } from "../lib/agents.mjs";
-import { createMessage, ClaudeError } from "../lib/claude.mjs";
+import { ClaudeError } from "../lib/claude.mjs";
 import { github, GitHubError } from "../lib/github.mjs";
+import { runAgent, readTool, READ_TOOLS } from "../lib/run-agent.mjs";
 import { buildFiles, checkPath, seal, signingKey } from "../lib/proposal.mjs";
 
 const SOFT_DEADLINE_MS = 34_000;   // don't start another model call after this
@@ -29,10 +30,7 @@ const CHANGE = {
   additionalProperties: false,
 };
 export const TOOLS = [
-  { name: "list_files", description: "List files and folders in a repository folder on the main branch. Use an empty path for the top level.", strict: true,
-    input_schema: { type: "object", properties: { path: { type: "string" } }, required: ["path"], additionalProperties: false } },
-  { name: "read_file", description: "Read one text file from the repository's main branch.", strict: true,
-    input_schema: { type: "object", properties: { path: { type: "string" } }, required: ["path"], additionalProperties: false } },
+  ...READ_TOOLS,
   { name: "propose_changes", description: "Propose file changes for the owner to review as a diff. Nothing is committed until they click Approve. Call once with every change.", strict: true,
     input_schema: { type: "object", properties: {
       summary: { type: "string", description: "One or two plain sentences: what changes and why." },
@@ -57,13 +55,6 @@ function cleanHistory(messages) {
   return out;
 }
 
-// Reading is allowed for most repo files, but never .env, .git or files that look like secrets.
-function readable(p) {
-  const c = checkPath(p);
-  if (c.ok) return true;
-  return typeof p === "string" && !/(^|\/)\.(env|git)(\/|$|\.)|\.\.|^\/|secret|credential|\.(pem|key)$/i.test(p) && /^[A-Za-z0-9._\/-]{1,200}$/.test(p);
-}
-
 export default async (req) => {
   const started = Date.now();
   if (req.method !== "POST") return fail(405, "Method not allowed.");
@@ -77,33 +68,20 @@ export default async (req) => {
   const body = await readJson(req);
   const history = cleanHistory(body?.messages);
   if (!history) return fail(400, "That message couldn't be sent. Start a new chat and try again.", { code: "bad_request" });
-  const sys = systemPrompt(String(body?.agent || ""));
+  const lang = body?.lang === "es" ? "es" : "en";
+  const sys = systemPrompt(String(body?.agent || ""), undefined, { lang });
   if (!sys) return fail(404, "There's no agent with that name.", { code: "no_agent" });
   if (!sys.agent.modelId) return fail(500, `The agent's model "${sys.agent.model}" isn't in the model map.`, { code: "no_model" });
 
   const gh = github({ token: s.githubToken, base: s.githubBase, repo: s.repo, branch: s.branch });
   const key = signingKey(s);
   const messages = history.map((m) => ({ role: m.role, content: m.content }));
-  const texts = [], notes = [], filesRead = [];
-  let readTotal = 0, proposal = null, usage = { input_tokens: 0, output_tokens: 0, cache_read_input_tokens: 0 };
+  const read = { filesRead: [], readTotal: 0 };
+  let proposal = null;
 
   async function runTool(t) {
-    const p = String(t.input?.path ?? "").replace(/^\.?\/+/, "");
-    if (t.name === "list_files") {
-      if (p && !readable(p)) return { error: "That folder can't be listed." };
-      const list = await gh.listFiles(p);
-      return list ? { result: list.map((e) => `${e.type === "dir" ? "dir " : "file"} ${e.path}`).join("\n") || "(empty)" } : { error: "No such folder." };
-    }
-    if (t.name === "read_file") {
-      if (!readable(p)) return { error: "That file can't be read from the console." };
-      if (readTotal > MAX_READ_TOTAL) return { error: "Reading limit for this message reached. Propose with what you have, or ask the owner to send another message." };
-      const f = await gh.readFile(p);
-      if (!f) return { error: "No such file on the main branch." };
-      filesRead.push(p);
-      const text = f.text.length > MAX_READ ? f.text.slice(0, MAX_READ) + "\n[… file cut at 60 KB]" : f.text;
-      readTotal += text.length;
-      return { result: text };
-    }
+    const r = await readTool(t, gh, read, { perFile: MAX_READ, total: MAX_READ_TOTAL, checkPath });
+    if (r) return r;
     if (t.name === "propose_changes") {
       const files = await buildFiles(t.input?.changes, (path) => gh.readFile(path));
       const subject = String(t.input?.commit_message || "").split("\n")[0].trim().slice(0, 72) || `Changes proposed by ${sys.agent.name}`;
@@ -117,39 +95,10 @@ export default async (req) => {
     return { error: "Unknown tool." };
   }
 
+  let out;
   try {
-    for (let round = 0; round < MAX_ROUNDS; round++) {
-      const elapsed = Date.now() - started;
-      if (round > 0 && elapsed > SOFT_DEADLINE_MS) { notes.push("time"); break; }
-      const res = await createMessage({
-        apiKey: s.claudeKey, base: s.claudeBase, model: sys.agent.modelId, system: sys.text, messages,
-        tools: TOOLS, maxTokens: s.maxTokens, effort: s.effort, timeoutMs: HARD_DEADLINE_MS - elapsed,
-      });
-      for (const k of Object.keys(usage)) usage[k] += res.usage?.[k] || 0;
-      const content = Array.isArray(res.content) ? res.content : [];
-      const said = content.filter((b) => b.type === "text").map((b) => b.text).join("\n").trim();
-      if (said) texts.push(said);
-      if (res.stop_reason === "refusal") { notes.push("refusal"); break; }
-      if (res.stop_reason === "max_tokens") { notes.push("max_tokens"); break; }
-      const uses = content.filter((b) => b.type === "tool_use");
-      if (res.stop_reason !== "tool_use" || !uses.length) break;
-      messages.push({ role: "assistant", content });
-      const results = [];
-      let stop = false;
-      for (const t of uses) {
-        try {
-          const r = await runTool(t);
-          results.push({ type: "tool_result", tool_use_id: t.id, content: r.error || r.result, ...(r.error ? { is_error: true } : {}) });
-          stop ||= !!r.stop;
-        } catch (e) {
-          const msg = e instanceof GitHubError && e.code !== "not_file" && e.code !== "too_large" ? e : null;
-          if (msg) throw msg;
-          results.push({ type: "tool_result", tool_use_id: t.id, content: String(e.message || e), is_error: true });
-        }
-      }
-      if (stop) break;
-      messages.push({ role: "user", content: results });
-    }
+    out = await runAgent({ s, model: sys.agent.modelId, system: sys.text, messages, tools: TOOLS, runTool,
+      maxTokens: s.maxTokens, maxRounds: MAX_ROUNDS, softMs: SOFT_DEADLINE_MS, hardMs: HARD_DEADLINE_MS, started });
   } catch (e) {
     if (e instanceof ClaudeError || e instanceof GitHubError) return fail(e.status, e.message, { code: e.code });
     return fail(500, "Something went wrong while the agent was answering. Try again.", { code: "server_error" });
@@ -158,11 +107,11 @@ export default async (req) => {
   return json(200, {
     ok: true,
     agent: sys.agent.id,
-    reply: texts.join("\n\n"),
+    reply: out.texts.join("\n\n"),
     proposal,
-    notes,
-    filesRead,
-    usage,
+    notes: out.notes,
+    filesRead: read.filesRead,
+    usage: out.usage,
     seconds: Math.round((Date.now() - started) / 100) / 10,
   });
 };

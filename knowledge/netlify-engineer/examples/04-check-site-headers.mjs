@@ -1,14 +1,17 @@
 // Checks the real /_headers file (the repo root, the publish directory) two ways.
 // 1. Static: parses it the way Netlify does (path lines, indented "Name: value" lines, "#" comments) and checks
 //    syntax, that no header name is set twice for the same path, that /agents.html gets exactly one enforced CSP
-//    and that it is strict, and the site-wide headers.
+//    and that it is strict, and the site-wide headers. Permissions-Policy: exactly one per document address
+//    (every HTML file in the repo, under its pretty and file addresses), microphone=(self) only on /agents and
+//    /agents.html, microphone=() on every other page, and no wildcard rule that sets it.
 // 2. Browser: serves the repo through a proxy that adds the headers to static files only (Netlify doesn't apply
 //    _headers to Function responses). It runs index.html (Google stubbed), how-it-works.html, resources.html,
 //    guide/index.html and agents.html (console stand-ins, signed in as an admin) and expects no CSP violations.
 //    It runs twice: as shipped (site-wide policy report-only) and with the site-wide policy enforced, which shows
 //    what promoting it would break. A control check confirms the violation listener really catches an inline script.
 // No real Google, Photon, Nominatim or Supabase call is made.
-import { readFileSync } from "node:fs";
+import { readFileSync, readdirSync } from "node:fs";
+import { join } from "node:path";
 import http from "node:http";
 import { startStubs, serveConsole } from "../../_tools/console-stubs.mjs";
 import { playwright, ok, done, ROOT } from "../../_tools/app.mjs";
@@ -29,25 +32,54 @@ const matches = (pattern, p) => new RegExp("^" + pattern.split("*").map((s) => s
 const headersFor = (p) => rules.filter((r) => matches(r.path, p)).flatMap((r) => r.headers);
 const count = (list, name) => list.filter(([k]) => k.toLowerCase() === name).length;
 const value = (list, name) => list.find(([k]) => k.toLowerCase() === name)?.[1] || "";
-const samples = ["/", "/index.html", "/how-it-works.html", "/resources.html", "/guide/index.html", "/agents.html", "/app.js"];
 const reserved = ["content-length", "content-encoding", "date", "location", "set-cookie", "server"];
+
+// Every HTML file in the repo (the publish directory is the repo root, so every one is served). Each gets the
+// request addresses a browser can use: index.html -> "/" and "/index.html" (or "/dir/" and "/dir/index.html");
+// name.html -> "/name.html" and the pretty "/name". Netlify matches header rules against the address asked for.
+const walk = (dir, rel = "") => readdirSync(dir, { withFileTypes: true }).flatMap((e) =>
+  e.name === ".git" || e.name === "node_modules" ? [] : e.isDirectory() ? walk(join(dir, e.name), rel + e.name + "/") : [rel + e.name]);
+const htmlFiles = walk(ROOT.replace(/\/$/, "")).filter((f) => f.endsWith(".html"));
+const pagePaths = htmlFiles.flatMap((f) => {
+  const base = f.split("/").pop();
+  if (base === "index.html") { const dir = "/" + f.slice(0, -"index.html".length); return [dir, dir + "index.html"]; }
+  return ["/" + f, "/" + f.slice(0, -".html".length)];
+});
+const samples = [...new Set([...pagePaths, "/app.js", "/team.json", "/api/agents"])];
+const AGENT_PATHS = ["/agents", "/agents.html"];
+const PP_PAGE = "camera=(), microphone=(), geolocation=()";
+const PP_AGENTS = "camera=(), microphone=(self), geolocation=()";
+const ppOf = (list) => list.filter(([k]) => k.toLowerCase() === "permissions-policy").map(([, v]) => v);
 
 ok(problems.length === 0, "every header line is indented under a path " + problems.join("; "));
 ok(rules.every((r) => r.path.startsWith("/")), "every path starts with /");
 ok(rules.every((r) => r.headers.every(([k]) => !reserved.includes(k.toLowerCase()))), "no reserved header names (Netlify ignores them)");
 ok(!/^\[\[headers\]\]/m.test(tomlText), "netlify.toml has no [[headers]] rules that could clash with _headers");
+ok(htmlFiles.length >= 5, `found the repo's HTML files (${htmlFiles.join(", ")})`);
 for (const p of samples) {
   const list = headersFor(p);
   const names = list.map(([k]) => k.toLowerCase());
   const dupes = [...new Set(names.filter((n, i) => names.indexOf(n) !== i))];
   ok(dupes.length === 0, `no header is set twice for ${p} ${dupes.join(", ")}`);
 }
+// Permissions-Policy: exactly one per document address. The agent pages allow the microphone (self); all others block it.
+for (const p of pagePaths) {
+  const pp = ppOf(headersFor(p));
+  const want = AGENT_PATHS.includes(p) ? PP_AGENTS : PP_PAGE;
+  ok(pp.length === 1 && pp[0] === want, `Permissions-Policy: exactly one, "${want}", on ${p} (got ${JSON.stringify(pp)})`);
+}
+ok(ppOf(headersFor("/app.js")).length === 0 && ppOf(headersFor("/team.json")).length === 0, "non-document files carry no Permissions-Policy (it only applies to pages)");
+ok(!rules.some((r) => r.path.includes("*") && ppOf(r.headers).length), "no wildcard rule sets Permissions-Policy (it would clash with the page rules)");
+ok(AGENT_PATHS.every((p) => ppOf(headersFor(p))[0]?.includes("microphone=(self)")), "microphone=(self) on /agents and /agents.html");
+ok(samples.filter((p) => !AGENT_PATHS.includes(p)).every((p) => !ppOf(headersFor(p)).some((v) => v.includes("microphone=(self)"))), "microphone=(self) on no other path");
+ok(samples.every((p) => !ppOf(headersFor(p)).some((v) => /camera=\((?!\))|geolocation=\((?!\))/.test(v))), "camera and geolocation are blocked everywhere");
 const agents = headersFor("/agents.html");
 ok(count(agents, "content-security-policy") === 1, "/agents.html gets exactly one enforced Content-Security-Policy");
 const ac = Object.fromEntries(value(agents, "content-security-policy").split(";").map((d) => d.trim()).filter(Boolean).map((d) => { const [k, ...v] = d.split(/\s+/); return [k, v.join(" ")]; }));
 ok(ac["default-src"] === "'self'" && ac["script-src"] === "'self'", "agents CSP: default-src and script-src are 'self' only (no inline script, no outside script)");
 ok(!/unsafe-eval/.test(value(agents, "content-security-policy")), "agents CSP: no unsafe-eval");
 ok(ac["frame-ancestors"] === "'none'" && ac["object-src"] === "'none'" && ac["base-uri"] === "'none'", "agents CSP: framing, plugins and base URI blocked");
+ok(ac["connect-src"] === "'self' https://*.supabase.co", "agents CSP: connect-src is 'self' (team.json and /api/team-*) plus Supabase, and no other host (speech APIs are browser built-ins)");
 ok(!/maps\.googleapis|photon\.komoot|nominatim/.test(value(agents, "content-security-policy")), "agents CSP: no Google, Photon or Nominatim (the page doesn't load them)");
 const site = headersFor("/index.html");
 const siteRO = value(site, "content-security-policy-report-only");
@@ -170,6 +202,8 @@ async function runMode(mode) {
     await page.waitForTimeout(300);
     const v = await violations(page);
     ok(v.length === 0 && errors.length === 0, `${mode}: ${p} loads with no CSP violations or page errors ${[...v, ...errors].join("; ")}`);
+    const mic = await page.evaluate(() => (document.permissionsPolicy || document.featurePolicy).allowsFeature("microphone"));
+    ok(mic === false, `${mode}: ${p} blocks the microphone in the browser (Permissions-Policy works)`);
     await page.context().close();
   }
 
@@ -192,6 +226,12 @@ async function runMode(mode) {
     // The violation event is dispatched a moment later, so wait for it (up to 5 s) before reading the list.
     await page.waitForFunction(() => window.__violations.some((x) => x.includes("script-src")), null, { timeout: 5000 }).catch(() => {});
     ok((await violations(page)).some((x) => x.includes("script-src")), `${mode}: control: that block is reported as a CSP violation`);
+    // Permissions-Policy in the browser: the microphone is allowed here (microphone=(self)), camera and geolocation are not.
+    const pp = await page.evaluate(() => ({ mic: (document.permissionsPolicy || document.featurePolicy).allowsFeature("microphone"), cam: (document.permissionsPolicy || document.featurePolicy).allowsFeature("camera"), geo: (document.permissionsPolicy || document.featurePolicy).allowsFeature("geolocation") }));
+    ok(pp.mic === true && pp.cam === false && pp.geo === false, `${mode}: agents.html allows only the microphone (${JSON.stringify(pp)})`);
+    // A CSP block makes fetch() throw; a 404 (file not yet published) does not. So this proves the policy lets it through.
+    const teamJson = await page.evaluate(async () => { try { await fetch("/team.json"); return "allowed"; } catch (e) { return "blocked: " + e.message; } });
+    ok(teamJson === "allowed", `${mode}: agents.html's CSP lets it fetch /team.json from its own origin (${teamJson})`);
     await page.context().close();
   }
   server.close();

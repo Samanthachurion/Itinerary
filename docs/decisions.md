@@ -252,3 +252,10 @@ See `docs/personalization.md` for all of the user's preferences.
 - **Also decided:** on keyboards Enter sends and Shift+Enter adds a line (touch devices keep Enter as a new line);
   team answers are read-only in v1; Vittorio is the stress tester; no "include my trip" option in v1, so no
   trip data leaves the browser.
+
+## 2026-11-30: Microphone allowed only on the Agent Console
+
+- **Decision:** `_headers` gives `/agents` and `/agents.html` `microphone=(self)` for dictation; every other page
+  keeps `microphone=()`. Camera and location stay blocked everywhere. Each page has exactly one Permissions-Policy.
+- **Privacy:** in some browsers (e.g. Chrome) dictation sends the audio to the browser maker's speech service,
+  outside the site's CSP. The console says so next to the mic, and dictation never sends a message by itself.

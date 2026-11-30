@@ -1,6 +1,12 @@
 # Security headers for itineraryit.netlify.app. Netlify reads this file from the publish directory (repo root).
-# Netlify applies every rule whose path matches. Rules below are written so that no header name is set
-# twice for the same path (no merged or doubled values).
+# Netlify applies every rule whose path matches the requested address, and it may combine the values of a
+# header name that several matching rules set. So each header name is set by at most one rule per path.
+#
+# Permissions-Policy is NOT in the site-wide rule. It is listed once per page address instead, so that the
+# Agent Console (the only page that uses the microphone) can allow it and every other page keeps it blocked.
+# Every HTML file in the repo needs its own block below (the check in knowledge/netlify-engineer/examples/
+# 04-check-site-headers.mjs fails if one is missing). Permissions-Policy only affects documents, so JS, CSS and
+# JSON files don't need it.
 
 # Site-wide. The Content-Security-Policy is report-only for now: violations are logged to the browser
 # console and nothing is blocked. Promote it to "Content-Security-Policy" after a live check of the map.
@@ -10,17 +16,49 @@
   X-Frame-Options: DENY
   X-Content-Type-Options: nosniff
   Referrer-Policy: strict-origin-when-cross-origin
+
+# Permissions-Policy for every other page. Camera, microphone and geolocation are all blocked.
+# Pages: index.html (/ and /index.html), how-it-works.html, resources.html, guide/index.html (/guide/).
+# Each page is listed under its pretty address (no .html) and its file address, because the rules match the
+# address the browser asked for.
+/
+  Permissions-Policy: camera=(), microphone=(), geolocation=()
+
+/index.html
+  Permissions-Policy: camera=(), microphone=(), geolocation=()
+
+/how-it-works
+  Permissions-Policy: camera=(), microphone=(), geolocation=()
+
+/how-it-works.html
+  Permissions-Policy: camera=(), microphone=(), geolocation=()
+
+/resources
+  Permissions-Policy: camera=(), microphone=(), geolocation=()
+
+/resources.html
+  Permissions-Policy: camera=(), microphone=(), geolocation=()
+
+/guide/
+  Permissions-Policy: camera=(), microphone=(), geolocation=()
+
+/guide/index.html
   Permissions-Policy: camera=(), microphone=(), geolocation=()
 
 # The Agent Console page: an enforced, strict CSP. It loads no Google, Photon or Nominatim code.
-# Its framing, nosniff and referrer headers come from the rule above (one value per header name).
+# Its framing, nosniff and referrer headers come from the site-wide rule (one value per header name).
 # Netlify also serves this page at /agents (no .html), and header rules match the address asked for,
 # so the same policy is listed for both addresses.
+# Microphone is allowed for this page only (microphone=(self)): the mic button uses the browser's speech
+# recognition. Camera and geolocation stay blocked. The page fetches /team.json and /api/team-* from its own
+# origin, which connect-src 'self' already allows, so the CSP needs no new host.
 /agents.html
   Content-Security-Policy: default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; connect-src 'self' https://*.supabase.co; frame-ancestors 'none'; base-uri 'none'; form-action 'self'; object-src 'none'
+  Permissions-Policy: camera=(), microphone=(self), geolocation=()
 
 /agents
   Content-Security-Policy: default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; connect-src 'self' https://*.supabase.co; frame-ancestors 'none'; base-uri 'none'; form-action 'self'; object-src 'none'
+  Permissions-Policy: camera=(), microphone=(self), geolocation=()
 
 # Netlify Functions answers are not changed by this file. netlify/lib/http.mjs already sends no-store.
 /api/*

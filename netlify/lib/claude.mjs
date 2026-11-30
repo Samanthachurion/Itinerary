@@ -1,6 +1,9 @@
 // One call to the Claude Messages API (POST /v1/messages), with no SDK and no npm packages.
 // Docs: https://platform.claude.com/docs/en/api/messages (notes in knowledge/agent-console-engineer/docs/).
 // The system prompt is marked for prompt caching, so follow-up messages to the same agent cost less.
+// toolChoice: only { type: "auto" } or { type: "none" }. Opus 5.5 and Sonnet 5.5 answer 400 to a forced choice
+// ("any" / "tool"), per https://platform.claude.com/docs/en/agents-and-tools/tool-use/define-tools (2026-11-30),
+// so the console never forces a tool: routing offers one strict tool with "auto", and the last expert round uses "none".
 
 export const API_VERSION = "2026-10-21";
 
@@ -8,13 +11,15 @@ export class ClaudeError extends Error {
   constructor(message, status, code) { super(message); this.status = status; this.code = code; }
 }
 
-export async function createMessage({ apiKey, base = "https://api.anthropic.com", model, system, messages, tools, maxTokens, effort, timeoutMs, fetch = globalThis.fetch }) {
+export async function createMessage({ apiKey, base = "https://api.anthropic.com", model, system, messages, tools, toolChoice, maxTokens, effort, timeoutMs, fetch = globalThis.fetch }) {
+  if (toolChoice && !["auto", "none"].includes(toolChoice.type)) throw new ClaudeError("A forced tool choice isn't supported on these models.", 500, "bad_tool_choice");
   const body = {
     model,
     max_tokens: maxTokens,
     system: [{ type: "text", text: system, cache_control: { type: "ephemeral" } }],
     messages,
     ...(tools?.length ? { tools } : {}),
+    ...(tools?.length && toolChoice ? { tool_choice: { type: toolChoice.type } } : {}),
     ...(effort ? { output_config: { effort } } : {}),
   };
   let res;
