@@ -81,8 +81,9 @@ export function clipAnswer(text) {
 }
 
 // Neutralises the wrapper tags inside untrusted text, so an answer can't close its own block or open a new one.
+// Also catches spaced forms ("< /review", "</ review") and the full-width and small "<" look-alikes.
 export function neutralise(text) {
-  return String(text || "").replace(/<(\/?)\s*(expert_answer|review|question|context)\b/gi, "‹$1$2");
+  return String(text || "").replace(/[<\uFF1C\uFE64]\s*(\/?)\s*(expert_answer|review|question|context)\b/gi, "‹$1$2");
 }
 
 const name = (id) => listAgents().find((a) => a.id === id)?.name || id;

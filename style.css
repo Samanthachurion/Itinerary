@@ -200,3 +200,4 @@ textarea:focus { outline: 2px solid var(--green); border-color: transparent; }
 .foot a:hover { color: var(--text); }
 .foot .footLinks a, .foot p:last-child a { display: inline-block; padding: 11px 6px; }  /* about 44px tall each */
 .foot .footLinks { margin: 0 -6px; }
+.sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; } /* visually hidden, still read aloud */

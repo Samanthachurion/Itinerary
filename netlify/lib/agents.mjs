@@ -162,7 +162,8 @@ The team:
 ${roster(root, { long: false })}`;
 
 const LANGS = { es: "Spanish (informal tú)" };
-export const langLine = (lang) => LANGS[lang] ? `The owner's page is in ${LANGS[lang]}: write your answer in ${LANGS[lang]}. Keep file names, code and agent names as they are.` : "";
+// Only a known language code gives a line (Object.hasOwn, so "__proto__" or "constructor" give nothing).
+export const langLine = (lang) => Object.hasOwn(LANGS, lang) ? `The owner's page is in ${LANGS[lang]}: write your answer in ${LANGS[lang]}. Keep file names, code and agent names as they are.` : "";
 
 // The system prompt: console rules, then the agent's own instructions, skills and knowledge.
 // mode "team" swaps the chat rules for the read-only team rules; lang "es" asks for answers in Spanish.

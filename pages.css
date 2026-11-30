@@ -192,8 +192,9 @@
 
 /* Read-only preview and setup compact card (phone) */
 .setupCompact {
+  display: none; /* phones only (see the 860px query) */
   margin: 12px 12px 0; padding: 14px; border-radius: 18px; background: var(--card); border: 1px solid var(--side-line);
-  display: flex; align-items: center; justify-content: space-between; gap: 10px 14px; flex-wrap: wrap; color: var(--text);
+  align-items: center; justify-content: space-between; gap: 10px 14px; flex-wrap: wrap; color: var(--text);
 }
 .setupCompact strong { display: block; } .setupCompact span { color: var(--muted); font-size: .9rem; }
 .setupCompact button, .setupCompact a { min-height: 44px; }
@@ -317,14 +318,14 @@ button.exampleBtn:hover { background: var(--soft); color: var(--text); filter: n
 @media (pointer: coarse) { .composerHint { display: none; } }
 
 /* ----- Team run (inside the log). Solid surfaces only. ----- */
-#teamRun { align-self: stretch; display: flex; flex-direction: column; gap: 14px; min-width: 0; }
+#teamRun, .teamRun { align-self: stretch; display: flex; flex-direction: column; gap: 14px; min-width: 0; }
 .combined {
   background: var(--card); border: 1px solid var(--line); border-left: 5px solid var(--green); border-radius: 16px; padding: 14px 18px 16px;
   box-shadow: var(--shadow-soft); overflow-wrap: anywhere; white-space: pre-wrap;
 }
 .combined h3 { margin: 0 0 6px; font-size: 1.05rem; white-space: normal; display: flex; align-items: center; justify-content: space-between; gap: 10px; }
 .combined .meta { white-space: normal; }
-#teamRun > h3, .teamParts { margin: 6px 0 0; font-size: .72rem; letter-spacing: .09em; text-transform: uppercase; color: var(--muted); }
+#teamRun > h3, .teamRun > h3.teamParts { margin: 6px 0 0; font-size: .72rem; letter-spacing: .09em; text-transform: uppercase; color: var(--muted); }
 .teamStep { border: 1px solid var(--line); border-radius: 16px; background: var(--card); overflow: hidden; min-width: 0; }
 .teamStep > summary { gap: 10px; padding: 6px 14px; min-height: 48px; flex-wrap: wrap; row-gap: 2px; }
 .teamStep > summary::before { /* the state mark: clock, tick or cross, so state is a shape and not only a colour */
@@ -423,6 +424,39 @@ button.exampleBtn:hover { background: var(--soft); color: var(--text); filter: n
 .proposal.done .proposalActions, .proposal.done .warnBox label { display: none; }
 
 
+/* ----- Team run containers, owner pick, voice picker, About, dictation sheet ----- */
+.teamTop, .teamFoot, div.teamParts { display: flex; flex-direction: column; gap: 10px; min-width: 0; }
+.teamTop:empty, .teamFoot:empty { display: none; }
+.console button.secondary, .retryCombine {
+  min-height: 44px; padding: 0 18px; border-radius: 999px; background: var(--card); color: var(--text); border: 1.5px solid var(--switch-off);
+}
+.console button.secondary:hover { background: var(--soft); filter: none; }
+.retryCombine { align-self: flex-start; }
+.ownerPick { margin: 0; padding: 12px 16px 14px; border: 1px solid var(--line); border-radius: 16px; background: var(--card); min-width: 0; }
+.ownerPick legend { padding: 0 6px; font-weight: 700; }
+.pickRow, #voiceList .voiceRow label { display: flex; align-items: center; gap: 12px; min-height: 44px; margin: 0; font-size: .96rem; font-weight: 400; cursor: pointer; overflow-wrap: anywhere; }
+.pickRow input, #voiceList input[type="radio"] { width: 22px; height: 22px; margin: 0; flex: none; accent-color: var(--green-btn); }
+.ownerPick button { margin-top: 8px; min-height: 44px; border-radius: 999px; padding: 0 20px; }
+.ownerPick .meta { margin: 6px 0 0; color: var(--dangerText); }
+#voiceList fieldset { margin: 0 0 8px; padding: 0; border: 0; min-width: 0; }
+#voiceList legend { padding: 0; margin-bottom: 4px; font-weight: 700; }
+#voiceList details { margin: 8px 0; }
+#voiceList .voiceRow { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 0 10px; border-top: 1px solid var(--line); }
+#voiceList .voiceRow label { flex: 1 1 200px; min-width: 0; }
+#voiceList .voiceRow .linkBtn { flex: none; }
+#about { margin: 0 22px 8px; border: 1px solid var(--line); border-radius: 14px; background: var(--card); }
+#about > summary { padding: 0 14px; }
+#aboutBody { padding: 0 14px 12px 38px; color: var(--muted); font-size: .92rem; overflow-wrap: anywhere; }
+#aboutBody p { margin: 0 0 6px; } #aboutBody ul { margin: 4px 0 0; padding-left: 18px; } #aboutBody li { margin: 3px 0; } #aboutBody a { color: var(--accentText); }
+#micDialog .actions { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 8px; margin-top: 14px; }
+#micDialog .actions button { min-height: 44px; padding: 0 18px; border-radius: 999px; }
+#micDialog .actions .secondary { background: var(--card); color: var(--text); border: 1.5px solid var(--switch-off); }
+.skipLink:focus { position: static; display: block; width: auto; height: auto; clip-path: none; white-space: normal; padding: 12px 20px; font-weight: 700; color: var(--accentText); }
+@media (max-width: 600px) {
+  #about { margin: 0 12px 8px; }
+  #micDialog .actions button { flex: 1 1 100%; }
+}
+
 /* ----- Names I added to the contract (Enzo: use these, or tell me yours) -----
    sidebar: .teamHead (h2 + .teamTagline + .teamLinks), .agentRow (a or button, aria-current="true"), .agentMain, .agentLine, .agentName,
    .agentRole, .agentPersona, .rowStatus, .setupCompact; main: .avatar (also inside .chatHead), .chatRole, .voiceBar, .voiceLine,
@@ -433,6 +467,7 @@ button.exampleBtn:hover { background: var(--soft); color: var(--text); filter: n
 
 /* ----- Phone and tablet ----- */
 @media (max-width: 860px) {
+  .setupCompact { display: flex; }
   .consoleBody { grid-template-columns: minmax(0, 1fr); }
   .consoleBody.chatting .team { display: none; }
   .consoleBody:not(.chatting) .chat { display: none; }
@@ -482,7 +517,6 @@ button.exampleBtn:hover { background: var(--soft); color: var(--text); filter: n
   .teamHead { padding: 16px 16px 4px; }
 }
 .console [hidden], .page [hidden] { display: none !important; }
-.sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 .prose pre { white-space: pre-wrap; overflow-wrap: anywhere; padding: 10px 12px; }
 @media (max-width: 600px) {
   .prose td:first-child { white-space: normal; }

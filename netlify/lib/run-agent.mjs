@@ -78,11 +78,13 @@ export async function readTool(t, gh, state, { perFile, total, checkPath }) {
   }
   if (t.name === "read_file") {
     if (!readable(p, checkPath)) return { error: "That file can't be read from the console." };
-    if (state.readTotal > total) return { error: "Reading limit for this message reached. Answer with what you have." };
+    // The total is a hard cap: the last file is cut to what's left, so reading never goes past `total`.
+    const room = Math.min(perFile, total - state.readTotal);
+    if (room <= 0) return { error: "Reading limit for this message reached. Answer with what you have." };
     const f = await gh.readFile(p);
     if (!f) return { error: "No such file on the main branch." };
     state.filesRead.push(p);
-    const text = f.text.length > perFile ? f.text.slice(0, perFile) + `\n[… file cut at ${Math.round(perFile / 1000)} KB]` : f.text;
+    const text = f.text.length > room ? f.text.slice(0, room) + `\n[… file cut at ${Math.round(room / 1000)} KB]` : f.text;
     state.readTotal += text.length;
     return { result: text };
   }

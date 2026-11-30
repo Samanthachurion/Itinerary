@@ -11,11 +11,12 @@ export const MAX_FILES = 10, MAX_FILE_BYTES = 200_000, TTL_MS = 30 * 60 * 1000;
 
 const ALLOWED_EXT = /\.(html|css|js|mjs|md|json|sql|toml|txt|svg|webmanifest)$/;
 const ALLOWED_NAMES = new Set(["_headers", "_redirects"]);
-// Also sensitive: the scripts and page of the console itself (a change could hide later diffs or read the session),
+// Also sensitive: the scripts and page of the console itself (a change could hide later diffs or read the session;
+// store.js and voice.js load on agents.html too), team.json (it goes into every team-mode system prompt),
 // the service worker (controls every page), and dependency files Netlify installs at deploy (install scripts run
 // before the functions are bundled, so they can change server code).
 const SENSITIVE = [/^netlify\.toml$/, /^_headers$/, /^_redirects$/, /^netlify\//, /^config\.js$/, /^auth\.js$/, /^supabase\//, /^\.claude\//,
-  /^(console|i18n|sw)\.js$/, /^agents\.html$/, /(^|\/)(package(-lock)?|deno|bun)\.jsonc?$|(^|\/)(requirements|runtime)\.txt$/];
+  /^(console|i18n|sw|store|voice)\.js$/, /^agents\.html$/, /^team\.json$/, /(^|\/)(package(-lock)?|deno|bun)\.jsonc?$|(^|\/)(requirements|runtime)\.txt$/];
 
 export function checkPath(p) {
   const bad = (reason) => ({ ok: false, reason });
@@ -110,7 +111,8 @@ export function signingKey(s) {
 }
 
 export function seal(data, key, now = Date.now()) {
-  const payload = Buffer.from(JSON.stringify({ v: 1, id: randomUUID(), created: now, exp: now + TTL_MS, ...data })).toString("base64url");
+  // The fixed fields go last, so nothing in `data` can set its own version, id or expiry.
+  const payload = Buffer.from(JSON.stringify({ ...data, v: 1, id: randomUUID(), created: now, exp: now + TTL_MS })).toString("base64url");
   return { payload, sig: createHmac("sha256", key).update(payload).digest("base64url") };
 }
 
