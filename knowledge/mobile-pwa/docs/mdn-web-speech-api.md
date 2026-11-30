@@ -1,12 +1,30 @@
 # Web Speech API: speaking and dictating
 
-- Sources (NOT reachable from this sandbox on 2026-11-30; `developer.mozilla.org` did not resolve):
+- Sources:
+  - https://developer.mozilla.org/en-US/docs/Web/API/Web_Speech_API/Using_the_Web_Speech_API
+  - https://developer.mozilla.org/en-US/docs/Web/API/SpeechRecognition
   - https://developer.mozilla.org/en-US/docs/Web/API/SpeechSynthesis
   - https://developer.mozilla.org/en-US/docs/Web/API/SpeechSynthesisUtterance
-  - https://developer.mozilla.org/en-US/docs/Web/API/SpeechRecognition
-  - https://developer.mozilla.org/en-US/docs/Web/API/Web_Speech_API/Using_the_Web_Speech_API
-- Retrieved: **not retrieved**. Written from memory (Nico, 2026-11-30). Re-check each link and the browser
-  tables before voice.js ships; fix this note then. Allow `developer.mozilla.org` in the session network settings.
+- Retrieved: 2026-11-30 (checked by the orchestrator through a web reader; the section below is verified.
+  The rest of this note was first written from memory and agrees with it unless the section says otherwise).
+
+## Verified against MDN (2026-11-30). These win over anything below.
+- **SpeechSynthesis** is Baseline "Widely available" (across browsers since September 2018): `speak()`,
+  `cancel()`, `pause()`, `resume()`, `getVoices()`, and the `voiceschanged` event. "Older browser don't support the
+  `voiceschanged` event, and just return a list of voices when `getVoices()` is fired. While on others, such as
+  Chrome, you have to wait for the event to fire before populating the list."
+- **SpeechRecognition is not Baseline.** Support table: Chrome 139 and Edge 139 full support; **Firefox 160 full
+  support**; Safari 14.1 / iOS 14.5 support **with prefix** (`webkitSpeechRecognition`). So feature-detect
+  `window.SpeechRecognition || window.webkitSpeechRecognition`. Don't sniff browsers.
+- Properties: `lang` ("Setting this explicitly is the recommended best practice"), `continuous`,
+  `interimResults`, `maxAlternatives`. Events: `result`, `nomatch`, `error`, `speechend`.
+- **Privacy:** "The browser decides where speech recognition is performed. Depending on the browser, your audio
+  might be sent to a server-based recognition service, in which case recognition won't work offline, or it might be
+  processed on the user's device." On some browsers recognition is server-based by default; you can require
+  on-device recognition with `processLocally` (check `available()` / `install()` first).
+- **Permissions-Policy:** on-device recognition's `available()` / `install()` are controlled by the
+  `on-device-speech-recognition` directive (default allowlist `self`). Recognition itself uses the microphone, so a
+  site-wide `microphone=()` in `_headers` blocks dictation; the console pages need `microphone=(self)`.
 
 ## Speaking (SpeechSynthesis)
 - `window.speechSynthesis`: `speak(utterance)`, `cancel()`, `pause()`, `resume()`, `getVoices()`, `speaking`, `pending`.
@@ -33,7 +51,7 @@
 - Needs a secure context (HTTPS; localhost is fine) and a tap to start. The browser asks for the microphone
   once; a denial sticks until the user changes site settings.
 - Support: Chrome and Edge (desktop, Android): yes, as `webkitSpeechRecognition`. Safari: partial/prefixed on macOS
-  and recent iOS, depends on Siri/Dictation being on; unreliable. Firefox: no (off by default). So: feature-detect,
+  and recent iOS, depends on Siri/Dictation being on; unreliable. Firefox: supported from version 160 per MDN (older versions: no). So: feature-detect,
   and hide the mic button when missing. Never assume.
 - Privacy: in Chrome the audio is sent to Google's server to be turned into text; Safari uses Apple's service.
   Newer spec text adds `processLocally` and `SpeechRecognition.available()/install()` for on-device packs, but
