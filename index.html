@@ -59,6 +59,61 @@
     </div>
   </dialog>
 
+  <!-- Share the trip as a link (share.js builds it; the sheet fills in when it opens). -->
+  <dialog id="shareDialog" class="sheet" aria-labelledby="shareTitle" aria-describedby="shareSummary sharePrivacy">
+    <div class="sheetHead"><h2 id="shareTitle" data-i18n="shareTitle">Share your trip</h2></div>
+    <p id="shareSummary" class="muted"></p>
+    <p class="muted" data-i18n="shareExplain">Your travel buddies get their own copy. Your changes and theirs stay separate.</p>
+    <p id="sharePrivacy" class="sharePrivacy"><strong data-i18n="sharePrivacy">Anyone with the link can see these stops and notes.</strong></p>
+    <p id="shareNotice" class="shareNotice" hidden></p>
+    <div class="shareActions" id="shareActions">
+      <button type="button" id="shareSendBtn" class="wide" disabled hidden data-i18n="shareSend">Share…</button>
+      <button type="button" id="shareCopyBtn" class="wide" disabled data-i18n="shareCopy">Copy link</button>
+    </div>
+    <label id="shareLinkBox" class="shareLinkBox">
+      <span data-i18n="shareLinkLabel">Trip link</span>
+      <input id="shareLink" type="text" readonly spellcheck="false" autocomplete="off" autocapitalize="off" />
+    </label>
+    <p id="shareStatus" class="msg" role="status"></p>
+    <form method="dialog"><button id="shareDone" class="wide secondary" data-i18n="shareDone">Done</button></form>
+  </dialog>
+
+  <!-- Opening a shared trip: choose, confirm Replace, or an error (one view at a time). -->
+  <dialog id="openDialog" class="sheet" aria-labelledby="openTitle">
+    <div class="sheetHead"><h2 id="openTitle"></h2></div>
+
+    <div id="openChoose">
+      <p id="openSummary"></p>
+      <p id="openYours" class="muted"></p>
+      <p id="openOwnCopy" class="muted" data-i18n="openOwnCopy">This is your own copy. Changes you make won't change your friend's trip.</p>
+      <div class="shareActions">
+        <button type="button" id="openAddBtn" class="wide" aria-describedby="openAddHint" data-i18n="openAdd">Add to my trip</button>
+        <p id="openAddHint" class="hint" data-i18n="openAddHint">Keeps your stops and skips ones you already have.</p>
+        <button type="button" id="openReplaceBtn" class="wide secondary dangerBtn" aria-describedby="openReplaceHint" data-i18n="openReplace">Replace my trip</button>
+        <p id="openReplaceHint" class="hint" data-i18n="openReplaceHint">Removes your current stops.</p>
+        <button type="button" id="openCancelBtn" class="wide secondary" data-i18n="openCancel">Cancel</button>
+      </div>
+    </div>
+
+    <div id="openConfirm" class="confirmStep" hidden>
+      <h3 id="openConfirmTitle" data-i18n="replaceTitle">Replace your trip?</h3>
+      <p id="openConfirmBody"></p>
+      <div class="shareActions">
+        <button type="button" id="openConfirmCancel" class="wide secondary" data-i18n="openCancel">Cancel</button>
+        <button type="button" id="openConfirmReplace" class="wide dangerBtn" data-i18n="replaceConfirm">Replace</button>
+      </div>
+    </div>
+
+    <div id="openError" hidden>
+      <p id="openErrorBody"></p>
+      <div class="shareActions">
+        <button type="button" id="openErrOk" class="wide" data-i18n="openErrOk">OK</button>
+        <button type="button" id="openErrReload" class="wide" data-i18n="openErrReload">Reload</button>
+        <button type="button" id="openErrCancel" class="wide secondary" data-i18n="openCancel">Cancel</button>
+      </div>
+    </div>
+  </dialog>
+
   <main class="layout">
     <section class="panel">
       <form id="add" class="card">
@@ -94,11 +149,18 @@
       </details>
 
       <div class="card">
-        <div class="row">
-          <h2>2. Your trip</h2>
-          <button id="clear" class="link" type="button">Clear all</button>
+        <div class="row tripHead">
+          <h2 id="tripTitle" tabindex="-1">2. Your trip</h2>
+          <div class="tripActions">
+            <button id="shareBtn" class="secondary" type="button" aria-haspopup="dialog" hidden>
+              <svg class="icon" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v12"/><path d="M8 7l4-4 4 4"/><path d="M6 11H5a2 2 0 0 0-2 2v6a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-6a2 2 0 0 0-2-2h-1"/></svg>
+              <span data-i18n="shareBtn">Share trip</span>
+            </button>
+            <button id="clear" class="link" type="button">Clear all</button>
+          </div>
         </div>
         <p id="summary" class="muted"></p>
+        <p id="tripStatus" class="msg" role="status"></p>
         <div id="groups"></div>
       </div>
 
@@ -125,6 +187,7 @@
   <script src="config.js"></script>
   <script src="i18n.js"></script>
   <script src="store.js"></script>
+  <script src="share.js"></script>
   <script src="app.js"></script>
   <script src="auth.js"></script>
 </body>

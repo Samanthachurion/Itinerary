@@ -12,7 +12,7 @@ let map, info, overlays = [], markerById = {};
 const $ = (id) => document.getElementById(id);
 
 // ---------- Saving ----------
-function save() { Store.saveStops(stops); }
+function save() { return Store.saveStops(stops); }
 
 // The key in config.js wins; otherwise the one typed into the app
 function getKey() {
@@ -118,6 +118,7 @@ function render() {
   const box = $("groups");
 
   $("summary").textContent = stops.length ? t("tripSummary", { stops: stops.length, cities: groups.length }) : "";
+  $("shareBtn").hidden = !stops.length;
 
   if (!stops.length) {
     box.innerHTML = `<p class="empty">${esc(t("emptyTrip"))}</p>`;
@@ -503,5 +504,186 @@ $("keyForm").addEventListener("submit", (e) => {
   location.reload();
 });
 
+// ---------- Sharing the trip as a link ----------
+// share.js makes and reads the link (it never touches the page); this part is the sheets around it.
+// Everything from a link is untrusted: it only goes into the page with textContent.
+const sayTrip = (text, kind = "") => { $("tripStatus").textContent = text; $("tripStatus").className = "msg " + kind; };
+const canSystemShare = () => typeof navigator.share === "function" && matchMedia("(pointer: coarse)").matches;
+let shareUrl = "", shareNo = 0, copiedTimer;
+
+function shareSay(text, kind = "") { $("shareStatus").textContent = text; $("shareStatus").className = "msg " + kind; }
+
+async function openShareSheet() {
+  if (!stops.length) return;
+  const mine = ++shareNo, dlg = $("shareDialog");
+  shareUrl = "";
+  clearTimeout(copiedTimer);
+  $("shareSummary").textContent = $("summary").textContent;
+  $("shareLink").value = "";
+  $("shareNotice").hidden = true;
+  $("shareLinkBox").hidden = false;
+  $("shareActions").hidden = false;
+  $("shareCopyBtn").textContent = t("shareCopy");
+  $("shareSendBtn").disabled = $("shareCopyBtn").disabled = true;
+  shareSay("");
+  dlg.showModal();
+
+  const r = await ShareTrip.encode(stops);        // built now, so the tap that shares is a direct gesture
+  if (mine !== shareNo || !dlg.open) return;
+  if (!r.ok) {
+    $("shareNotice").textContent = t("shareFailed");
+    $("shareNotice").hidden = false;
+    $("shareLinkBox").hidden = $("shareActions").hidden = true;
+    $("shareDone").focus();
+    return;
+  }
+  shareUrl = ShareTrip.link(r.fragment);
+  $("shareLink").value = shareUrl;
+  if (ShareTrip.isLong(shareUrl)) { $("shareNotice").textContent = t("shareTooLong"); $("shareNotice").hidden = false; }
+  const phone = canSystemShare();
+  $("shareSendBtn").hidden = !phone;
+  $("shareCopyBtn").classList.toggle("secondary", phone);
+  $("shareSendBtn").disabled = $("shareCopyBtn").disabled = false;
+  (phone ? $("shareSendBtn") : $("shareCopyBtn")).focus();
+}
+
+function selectShareLink() {
+  const f = $("shareLink");
+  f.focus();
+  f.select();
+  f.setSelectionRange(0, f.value.length); // iOS needs the explicit range
+}
+
+// No await before these calls: they must run inside the tap.
+function copyShareLink() {
+  let done;
+  try { done = navigator.clipboard.writeText(shareUrl); } catch { done = Promise.reject(); }
+  done.then(() => {
+    shareSay(t("shareCopied"), "ok");
+    $("shareCopyBtn").textContent = t("shareCopiedBtn");
+    clearTimeout(copiedTimer);
+    copiedTimer = setTimeout(() => { $("shareCopyBtn").textContent = t("shareCopy"); }, 2000);
+  }, () => { shareSay(t("shareCopyFailed"), "err"); selectShareLink(); });
+}
+
+$("shareBtn").addEventListener("click", openShareSheet);
+$("shareCopyBtn").addEventListener("click", () => { if (shareUrl) copyShareLink(); });
+$("shareSendBtn").addEventListener("click", () => {
+  if (!shareUrl) return;
+  navigator.share({ title: t("shareSystemTitle"), text: t("shareMessage"), url: shareUrl })
+    .catch((e) => { if (e?.name !== "AbortError") copyShareLink(); }); // cancelling the system sheet does nothing
+});
+$("shareLink").addEventListener("focus", () => $("shareLink").select());
+$("shareLink").addEventListener("click", selectShareLink);
+$("shareDialog").addEventListener("close", () => { shareNo++; clearTimeout(copiedTimer); $("shareBtn").focus(); });
+
+// ---------- Opening a shared trip ----------
+// openState is set while the sheet is up; actions null it first so the close handler knows the choice was made.
+let openState = null;
+const OPEN_VIEWS = { choose: "openChoose", confirm: "openConfirm", error: "openError" };
+
+function openView(view, title, describedBy, focusId) {
+  Object.entries(OPEN_VIEWS).forEach(([k, id]) => { $(id).hidden = k !== view; });
+  $("openTitle").textContent = title;
+  $("openDialog").setAttribute("aria-labelledby", view === "confirm" ? "openConfirmTitle" : "openTitle"); // the h3 names the confirm step
+  $("openDialog").setAttribute("aria-describedby", describedBy);
+  if ($("openDialog").open === false) $("openDialog").showModal();
+  $(focusId).focus();
+}
+
+function focusFirstControl() { document.querySelector(".topNav a, #accountBtn:not([hidden])")?.focus(); }
+
+function closeOpenSheet() {
+  openState = null;
+  if ($("openDialog").open) $("openDialog").close();
+}
+
+async function openShared(fragment) {
+  if (!fragment) return;
+  const res = await ShareTrip.decode(fragment);
+  if (!res.ok) return showOpenError(res.error);
+  if (openState) closeOpenSheet();
+  if (!stops.length) {                       // empty trip: nothing to lose, so no question
+    stops = res.stops;
+    ShareTrip.clear();
+    return finishOpen(t("openLoaded", { summary: tripWords(res) }), res);
+  }
+  openState = { res };
+  const names = res.cities.slice(0, 3).join(", ");
+  $("openSummary").textContent = tripWords(res) + ": " + t("openCities", { names, n: Math.max(0, res.cities.length - 3) }) + ".";
+  $("openYours").textContent = t("openYours", { n: stops.length });
+  openView("choose", t("openTitle"), "openSummary", "openAddBtn");
+}
+
+const tripWords = (res) => t("tripSummary", { stops: res.stops.length, cities: res.cities.length });
+
+// Save, redraw and say what happened. A failed save keeps the trip in memory only, and says so.
+function finishOpen(message, res) {
+  const saved = save();
+  render();
+  const skipped = res.skipped ? " " + t("openSkipped", { n: res.stops.length, m: res.stops.length + res.skipped }) : "";
+  sayTrip(message + skipped + (saved ? "" : " " + t("openNotSaved")), saved ? "ok" : "err");
+}
+
+function showOpenError(code) {
+  const key = { broken: "Broken", tooLong: "Broken", tooMany: "Broken", empty: "Empty", newer: "Newer", unsupported: "Unsupported" }[code] || "Broken";
+  const newer = key === "Newer";
+  if (!newer) ShareTrip.clear();             // a newer-app link stays in the address so Reload can open it
+  if (openState) closeOpenSheet();
+  openState = { error: true };
+  $("openErrorBody").textContent = t("openErr" + key);
+  $("openErrOk").hidden = newer;
+  $("openErrReload").hidden = $("openErrCancel").hidden = !newer;
+  openView("error", t("openErr" + key + "Title"), "openErrorBody", newer ? "openErrReload" : "openErrOk");
+}
+
+// Run after a choice: close the sheet, clean the address, then move focus to the trip heading.
+function chooseOpen(apply) {
+  const { res } = openState;
+  closeOpenSheet();
+  ShareTrip.clear();
+  apply(res);
+  $("tripTitle").focus();
+}
+
+$("openAddBtn").addEventListener("click", () => chooseOpen((res) => {
+  const m = ShareTrip.merge(stops, res.stops);
+  stops = m.stops;
+  const msg = m.added
+    ? t("openAdded", { n: m.added }) + (m.skipped ? " " + t("openAlready", { n: m.skipped }) : "")
+    : t("openNothingNew", { n: m.skipped });
+  finishOpen(msg, res);
+}));
+$("openReplaceBtn").addEventListener("click", () => {
+  const n = stops.length, m = openState.res.stops.length;
+  $("openConfirmBody").textContent = t("replaceBody", { n, m });
+  openView("confirm", t("replaceTitle"), "openConfirmBody", "openConfirmCancel");
+});
+$("openConfirmCancel").addEventListener("click", () => {
+  openView("choose", t("openTitle"), "openSummary", "openAddBtn");
+});
+$("openConfirmReplace").addEventListener("click", () => chooseOpen((res) => {
+  stops = res.stops;
+  finishOpen(t("openReplaced", { summary: tripWords(res) }), res);
+}));
+$("openCancelBtn").addEventListener("click", () => $("openDialog").close());
+$("openErrOk").addEventListener("click", () => $("openDialog").close());
+$("openErrCancel").addEventListener("click", () => $("openDialog").close());
+$("openErrReload").addEventListener("click", () => { openState = null; location.reload(); });
+
+// Esc, Cancel and OK all end here: nothing changes, the address is cleaned, focus goes to the top of the page.
+$("openDialog").addEventListener("close", () => {
+  if (!openState) return;                    // a choice already handled it
+  openState = null;
+  ShareTrip.clear();
+  focusFirstControl();
+});
+
+// A link pasted into the address bar while the page is open changes only the hash.
+window.addEventListener("hashchange", () => {
+  if (ShareTrip.isShareHash(location.hash)) openShared(location.hash);
+});
+
 render();
 loadGoogleMaps();
+openShared(ShareTrip.pending());
