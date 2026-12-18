@@ -24,7 +24,7 @@ const ShareTrip = (() => {
 
   // ---------- Checking values ----------
   // Control characters, invisible marks and direction overrides (used to disguise text) become spaces.
-  const HIDDEN = /[\u0000-\u001f\u007f-\u009f\u200b\u200e\u200f\u2028-\u202e\u2066-\u2069\ufeff]/g;
+  const HIDDEN = /[\u0000-\u001f\u007f-\u009f\u061c\u180e\u200b\u200e\u200f\u2028-\u202e\u2060-\u2064\u2066-\u2069\ufeff]/g;
 
   function text(v, max) {
     if (typeof v !== "string") return "";
@@ -56,9 +56,18 @@ const ShareTrip = (() => {
     return Uint8Array.from(bin, (c) => c.charCodeAt(0));
   }
 
+  // Hands the bytes over 1 KB at a time, only when the stream asks for more. A whole chunk is inflated at once,
+  // so small slices keep a decompression bomb from expanding far past `max` (1 KB inflates to about 1 MB at most).
+  function slices(bytes, size = 1024) {
+    let at = 0;
+    return new ReadableStream({
+      pull(c) { if (at >= bytes.length) return c.close(); const end = at + size; c.enqueue(bytes.subarray(at, end)); at = end; },
+    }, { highWaterMark: 0 });
+  }
+
   // Runs bytes through a (De)CompressionStream; stops reading once the output passes `max` bytes.
   async function pipe(bytes, stream, max = Infinity) {
-    const reader = new Blob([bytes]).stream().pipeThrough(stream).getReader();
+    const reader = slices(bytes).pipeThrough(stream).getReader();
     const parts = [];
     let size = 0;
     for (;;) {
@@ -105,8 +114,9 @@ const ShareTrip = (() => {
     }
   }
 
-  // The full link to send: this page's address with the fragment in place of any old one.
-  function link(fragment, base = location.href) { return base.split("#")[0] + fragment; }
+  // The full link to send: this page's address with the fragment in place of any old one. The query is dropped,
+  // so nothing else in the sender's address bar (sign-in codes or errors, tracking tags) goes along with the trip.
+  function link(fragment, base = location.origin + location.pathname) { return base.split(/[?#]/)[0] + fragment; }
 
   const isLong = (url) => String(url).length > TOO_LONG;
 

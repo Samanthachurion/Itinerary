@@ -133,6 +133,7 @@ await page.close();
 page = await open(desk, mine, frag);
 await page.waitForSelector("#openDialog[open]");
 await page.click("#openCancelBtn");
+await page.waitForFunction(() => location.hash === "");
 ok((await saved(page)).length === 2 && (await page.evaluate(() => location.hash)) === "" && (await page.textContent("#tripStatus")) === "", "Cancel: trip untouched, address cleaned, no message");
 await page.close();
 page = await open(desk, mine, frag);

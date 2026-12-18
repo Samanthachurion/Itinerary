@@ -75,6 +75,24 @@ the site (as before; nothing secret is in them; `/netlify/*` returns 404). Chats
 the page is closed. A prompt injected into a repo file could still make an agent propose a harmful change, which is why
 every change is shown as a diff and needs the owner's Approve.
 
+## Share trip links
+
+A link `#trip=v1.<z|j>.<data>` carries a copy of the trip (`share.js`; design in `docs/design/share-trip-architecture.md`).
+Anyone can make one, so everything in it is untrusted. Test: `knowledge/security/examples/03-hostile-share-link.mjs`.
+
+| Attack | What stops it |
+|---|---|
+| HTML or script in a name, note, address or city | `decode()` keeps only strings; `render()` and the InfoWindow use `esc()`; the open and share sheets use `textContent` only. |
+| An `id` in the link that breaks out of `data-id` | Links carry no ids; `decode()` makes fresh ones, and `render()` escapes ids anyway. |
+| A city named `constructor`, `__proto__` or `toString` (saved, so the page broke on every load) | `organize()` groups into an `Object.create(null)` map. `JSON.parse` makes `__proto__` an ordinary key, and `decode()` reads only `s` and `a`. |
+| A decompression bomb (a 95,000-character link that inflates to 70 MB) | The body is capped at 100,000 characters; compressed bytes go to the decompressor 1 KB at a time and reading stops past 512 KB, so at most about 1.5 MB is ever made. |
+| Huge or odd values | At most 200 stops; name 200, note 1,000, address 300, city 100 characters; coordinates must be numbers inside 35–48 N, 6–19 E. Control, invisible and direction-override characters become spaces (a name can't pose as `gnp.exe` → `exe.png`). |
+| A page that opened the app in a popup changes its `#trip=` to push a trip in | Only the fragment changes (no reload). An empty trip is filled (nothing to lose); otherwise the sheet asks, and **Replace** needs a second confirmation. Framing is blocked (`X-Frame-Options: DENY`). |
+| The trip reaches someone it shouldn't | The fragment never goes to Netlify and is never part of a `Referer` (browsers drop it). The Maps script sends the page address without it (checked in Chromium). The link drops the sender's query string, and the app removes `#trip=` from the address bar after the choice. But the link stays in chats, chat backups and the opener's history, and can't be revoked: the share sheet says "Anyone with the link can see these stops and notes." |
+
+Known limits: Google-found coordinates travel in the link like they're stored today (the open 30-day caching
+question); the link's `a` (day the oldest stop was added) keeps that clock from resetting when a fix is built.
+
 ## Content Security Policy (recommended `_headers`)
 
 The live site doesn't send a CSP yet. The tested policy is `knowledge/security/examples/02-_headers`; the

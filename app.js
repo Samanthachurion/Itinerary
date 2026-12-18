@@ -84,7 +84,7 @@ function nearestOrder(items) {
 
 // Group stops by city, order the cities, then order the stops inside each city
 function organize() {
-  const byCity = {};
+  const byCity = Object.create(null); // a city named "constructor" or "__proto__" (e.g. from a shared link) is just a name
   [...stops].sort((a, b) => a.added - b.added).forEach((s) => (byCity[s.city] ||= []).push(s));
 
   const groups = Object.entries(byCity).map(([city, list]) => ({
@@ -135,14 +135,14 @@ function render() {
             n++;
             const hop = i > 0 ? `<li class="hop">↓ ${fmtKm(km(g.stops[i - 1], s))}</li>` : "";
             return `${hop}
-            <li class="stop" data-id="${s.id}">
+            <li class="stop" data-id="${esc(s.id)}">
               <span class="num" style="background:${g.color}">${n}</span>
               <div class="stopBody">
                 <div class="stopName">${esc(s.name)}</div>
                 <div class="stopAddr">${esc(s.formatted)}</div>
                 ${s.note ? `<div class="stopNote">${esc(s.note)}</div>` : ""}
               </div>
-              <button class="del" data-del="${s.id}" title="${esc(t("removeStop"))}" aria-label="${esc(t("removeStopNamed", { name: s.name }))}">×</button>
+              <button class="del" data-del="${esc(s.id)}" title="${esc(t("removeStop"))}" aria-label="${esc(t("removeStopNamed", { name: s.name }))}">×</button>
             </li>`;
           }).join("")}
         </ol>
@@ -602,12 +602,14 @@ async function openShared(fragment) {
   if (!fragment) return;
   const res = await ShareTrip.decode(fragment);
   if (!res.ok) return showOpenError(res.error);
-  if (openState) closeOpenSheet();
   if (!stops.length) {                       // empty trip: nothing to lose, so no question
+    if (openState) closeOpenSheet();
     stops = res.stops;
     ShareTrip.clear();
     return finishOpen(t("openLoaded", { summary: tripWords(res) }), res);
   }
+  // A second link while the sheet is up reuses the open sheet: closing and reopening would let the
+  // late "close" event wipe the new openState and leave the buttons dead.
   openState = { res };
   const names = res.cities.slice(0, 3).join(", ");
   $("openSummary").textContent = tripWords(res) + ": " + t("openCities", { names, n: Math.max(0, res.cities.length - 3) }) + ".";
